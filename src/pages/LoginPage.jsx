@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CompanyLogo } from '../components/Common/CompanyLogo';
+import { InstallAppBanner } from '../components/Common/InstallAppBanner';
 import { useAuth } from '../context/AuthContext';
 import {
   Building2,
@@ -188,6 +189,7 @@ export function LoginPage() {
               )}
             </button>
           </form>
+          <InstallAppBanner />
         </div>
         <footer className="login-footer">&copy; {new Date().getFullYear()} KNOOVIQ Industries Pvt Ltd.<br />Workforce attendance &amp; time management.</footer>
       </section>

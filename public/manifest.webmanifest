@@ -1,0 +1,25 @@
+{
+  "name": "KNOOVIQ Attendance",
+  "short_name": "KNOOVIQ",
+  "description": "KNOOVIQ Workforce Attendance, Leave & Payroll Management",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0560e8",
+  "icons": [
+    {
+      "src": "/branding/knooviq-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/knooviq-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
