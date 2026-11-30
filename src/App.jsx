@@ -24,17 +24,23 @@ import { EmployeeSalaryPage } from './pages/payroll/EmployeeSalaryPage';
 import { MonthlySalaryCalculationPage } from './pages/payroll/MonthlySalaryCalculationPage';
 import { SalaryHistoryPage } from './pages/payroll/SalaryHistoryPage';
 import { CompanyLogo } from './components/Common/CompanyLogo';
+import { PwaRuntime } from './components/Common/PwaRuntime';
 import { Loader2 } from 'lucide-react';
 
 function AppContent() {
   const { isAuthenticated, currentUser, isHR, isSuperAdmin, loading, error } = useAuth();
   const [currentTab, setCurrentTab] = useState('dashboard');
 
-  // Whenever user changes or signs in, reset to appropriate initial tab
+  // Whenever user changes or signs in, reset to appropriate initial tab (honoring PWA ?tab= shortcuts)
   useEffect(() => {
     if (currentUser) {
-      // Set default tab based on role
-      if (isHR) {
+      const requestedTab = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('tab')
+        : null;
+      const allowedShortcuts = ['dashboard', 'calendar', 'my-requests', 'notifications', 'profile'];
+      if (requestedTab && allowedShortcuts.includes(requestedTab)) {
+        setCurrentTab(requestedTab === 'dashboard' && isHR ? 'hr-dashboard' : requestedTab);
+      } else if (isHR) {
         setCurrentTab('hr-dashboard');
       } else {
         setCurrentTab('dashboard');
@@ -140,6 +146,7 @@ function AppContent() {
 export default function App() {
   return (
     <div className="app-blue-white">
+      <PwaRuntime />
       <AuthProvider>
         <NotificationsProvider>
           <AppContent />
