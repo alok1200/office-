@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { api } from '../../services/api';
-import { employeeIdHint, employeeIdInput } from '../HR/AddEmployeeModal';
+import { employeeIdInput } from '../HR/AddEmployeeModal';
 
 export function HRAdminForm({ onClose, onSaved }) {
   const [form, setForm] = useState({ employee_id: '', first_name: '', last_name: '', email: '', password: '', department_name: 'Hr department', designation: 'HR Admin' });
@@ -40,9 +40,9 @@ export function HRAdminForm({ onClose, onSaved }) {
       <p>Assign a work email and password. This account will open the HR Admin portal when it signs in.</p>
       <form onSubmit={save}>
         <div>
-          <label htmlFor="hr-admin-employee-id">Employee ID</label>
-          <input id="hr-admin-employee-id" {...employeeIdInput} aria-describedby="hr-admin-employee-id-hint" value={form.employee_id} onChange={event => setForm(old => ({ ...old, employee_id: event.target.value }))} disabled={saving} />
-          <small id="hr-admin-employee-id-hint">{employeeIdHint}</small>
+          <label htmlFor="hr-admin-employee-id">Employee ID (optional)</label>
+          <input id="hr-admin-employee-id" {...employeeIdInput} required={false} aria-describedby="hr-admin-employee-id-hint" value={form.employee_id} onChange={event => setForm(old => ({ ...old, employee_id: event.target.value }))} disabled={saving} />
+          <small id="hr-admin-employee-id-hint">Leave blank to assign an unused ID, or enter six digits with or without the KI prefix.</small>
         </div>
         {[
           ['first_name', 'First name', 'text', 100, 'given-name'],
