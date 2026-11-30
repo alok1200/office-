@@ -26,9 +26,11 @@ export function NotificationsProvider({ children }) {
     if (!currentUserId) { setState({ owner: null, notifications: [], loading: false, error: '' }); return; }
     refresh();
     const visibleRefresh = () => { if (document.visibilityState === 'visible') refresh({ silent: true }); };
+    const syncRefresh = () => refresh({ silent: true });
     const timer = setInterval(visibleRefresh, 5000);
     document.addEventListener('visibilitychange', visibleRefresh);
-    return () => { ++version.current; request.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visibleRefresh); };
+    window.addEventListener('knooviq-pwa-sync', syncRefresh);
+    return () => { ++version.current; request.current?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visibleRefresh); window.removeEventListener('knooviq-pwa-sync', syncRefresh); };
   }, [currentUserId, refresh]);
   useDataRefresh(()=>refresh({silent:true}),['requests','attendance','holidays','employees'],{intervalMs:0});
   const markAsRead = async id => {
@@ -40,7 +42,19 @@ export function NotificationsProvider({ children }) {
     refresh({ silent: true });
   };
   const notifications = state.owner === currentUserId ? state.notifications : [];
-  const value = { notifications, unreadCount: notifications.filter(n => !n.is_read).length, loading: !!currentUserId && (state.owner !== currentUserId || state.loading), error: state.owner === currentUserId ? state.error : '', refresh, markAsRead };
+  const unreadCount = notifications.filter(n => !n.is_read).length;
+
+  // Sync unread count with native OS App Icon Badge (Android, iOS 16.4+, Windows, macOS)
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return;
+    if (unreadCount > 0 && typeof navigator.setAppBadge === 'function') {
+      navigator.setAppBadge(unreadCount).catch(() => {});
+    } else if (typeof navigator.clearAppBadge === 'function') {
+      navigator.clearAppBadge().catch(() => {});
+    }
+  }, [unreadCount]);
+
+  const value = { notifications, unreadCount, loading: !!currentUserId && (state.owner !== currentUserId || state.loading), error: state.owner === currentUserId ? state.error : '', refresh, markAsRead };
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
 export function useNotifications() {
