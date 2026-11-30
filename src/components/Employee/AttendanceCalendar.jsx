@@ -105,11 +105,11 @@ export function AttendanceCalendar() {
   return (
     <div className="space-y-6">
       {/* Header with Navigation and Month/Year */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-black flex items-center gap-2">
-            <CalendarIcon className="w-5 h-5 text-blue-600" />
-            <span>{isSuperAdmin ? 'Company Attendance Calendar' : 'My Attendance Calendar'}</span>
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-black text-black flex items-center gap-2">
+            <CalendarIcon className="w-5 h-5 text-blue-600 shrink-0" />
+            <span className="truncate">{isSuperAdmin ? 'Company Attendance Calendar' : 'My Attendance Calendar'}</span>
           </h2>
           <p className="text-xs text-slate-600 mt-1">
             Monthly attendance breakdown, leaves, holidays, and punch details
@@ -117,22 +117,22 @@ export function AttendanceCalendar() {
         </div>
 
         {/* Month Selector Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between md:justify-end gap-2 sm:gap-3 w-full md:w-auto">
           <button
             onClick={handlePrevMonth}
-            className="p-2 rounded-xl border border-slate-200 hover:bg-blue-50 text-blue-600 transition-colors shadow-2xs"
+            className="p-2 rounded-xl border border-slate-200 hover:bg-blue-50 text-blue-600 transition-colors shadow-2xs shrink-0"
             title="Previous Month" disabled={currentYear===2000 && currentMonth===1}
           >
             <ChevronLeft className="w-5 h-5 text-blue-600" />
           </button>
-          <div className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-center min-w-[170px] shadow-2xs">
-            <span className="text-base font-black text-black">
+          <div className="px-3 sm:px-4 py-2 rounded-xl bg-white border border-slate-200 text-center flex-1 sm:flex-none sm:min-w-[170px] shadow-2xs">
+            <span className="text-sm sm:text-base font-black text-black">
               {monthNames[currentMonth - 1]} {currentYear}
             </span>
           </div>
           <button
             onClick={handleNextMonth}
-            className="p-2 rounded-xl border border-slate-200 hover:bg-blue-50 text-blue-600 transition-colors shadow-2xs"
+            className="p-2 rounded-xl border border-slate-200 hover:bg-blue-50 text-blue-600 transition-colors shadow-2xs shrink-0"
             title="Next Month" disabled={currentYear===2100 && currentMonth===12}
           >
             <ChevronRight className="w-5 h-5 text-blue-600" />
@@ -140,39 +140,39 @@ export function AttendanceCalendar() {
         </div>
       </div>
 
-      {isSuperAdmin && <label className="flex flex-wrap items-center gap-3 text-sm font-bold">Employee<select value={employee} onChange={e=>setEmployee(e.target.value)} className="rounded-xl border border-blue-200 bg-white p-2 text-black"><option value="">Company holidays</option>{employees.map(person=><option key={person.id} value={person.id}>{person.first_name} {person.last_name} ({person.employee_id})</option>)}</select></label>}
+      {isSuperAdmin && <label className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-sm font-bold">Employee<select value={employee} onChange={e=>setEmployee(e.target.value)} className="w-full sm:w-auto rounded-xl border border-blue-200 bg-white p-2 text-black"><option value="">Company holidays</option>{employees.map(person=><option key={person.id} value={person.id}>{person.first_name} {person.last_name} ({person.employee_id})</option>)}</select></label>}
       {directoryError && <p role="alert" className="sa-request-error">{directoryError}<button onClick={loadDirectory}>Retry employees</button></p>}
       {error && <p role="alert" className="sa-request-error">{error}<button onClick={()=>fetchCalendar()}>Retry calendar</button></p>}
       {/* Visual Legend */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+      <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200">
+        <p className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">
           Status Legend & Status Treatment
         </p>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {Object.entries(calendarStatuses).map(([status, style]) => (
-            <div key={status} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-bold ${style.badge}`}>
-              <span className={`w-2.5 h-2.5 rounded-full ${style.dot}`} />
-              <span>{style.label} ({style.color})</span>
+            <div key={status} className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border text-[11px] sm:text-xs font-bold ${style.badge}`}>
+              <span className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0 ${style.dot}`} />
+              <span>{style.label} <span className="hidden sm:inline">({style.color})</span></span>
             </div>
           ))}
         </div>
       </div>
 
       {/* Calendar Grid */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-2xl p-2.5 sm:p-6 shadow-sm border border-slate-200 overflow-hidden">
         {/* Days of week header */}
-        <div className="grid grid-cols-7 gap-2 mb-3 text-center">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 sm:mb-3 text-center">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((dw, i) => (
-            <div key={dw} className={`text-xs font-bold py-2 ${i === 0 && isSuperAdmin ? 'text-red-600' : (i === 0 || i === 6 ? 'text-slate-400' : 'text-black')}`}>
+            <div key={dw} className={`text-[11px] sm:text-xs font-bold py-1.5 sm:py-2 ${i === 0 && isSuperAdmin ? 'text-red-600' : (i === 0 || i === 6 ? 'text-slate-400' : 'text-black')}`}>
               {dw}
             </div>
           ))}
         </div>
 
         {/* Days cells */}
-        <div className="grid grid-cols-7 gap-2">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {blankCells.map((_, idx) => (
-            <div key={`blank-${idx}`} className="h-24 sm:h-28 rounded-xl bg-white border border-slate-100 opacity-40" />
+            <div key={`blank-${idx}`} className="min-h-[62px] sm:h-28 rounded-lg sm:rounded-xl bg-white border border-slate-100 opacity-40" />
           ))}
 
           {days.map((item) => {
@@ -184,34 +184,34 @@ export function AttendanceCalendar() {
               <div
                 key={item.date}
                 onClick={() => setSelectedDay(item)}
-                className={`h-24 sm:h-28 p-2.5 rounded-xl cursor-pointer transition-all flex flex-col justify-between shadow-xs ${getDayCardStyles(item)}`}
+                className={`min-h-[62px] sm:h-28 p-1 sm:p-2.5 rounded-lg sm:rounded-xl cursor-pointer transition-all flex flex-col justify-between shadow-xs min-w-0 ${getDayCardStyles(item)}`}
               >
-                <div className="flex items-center justify-between">
-                  <span className={`text-sm font-black ${isToday ? (solid ? 'bg-white text-red-700 w-6 h-6 rounded-full flex items-center justify-center text-xs' : 'bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs') : (solid ? 'text-white' : 'text-black')}`}>
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className={`text-xs sm:text-sm font-black ${isToday ? (solid ? 'bg-white text-red-700 w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs' : 'bg-blue-600 text-white w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs') : (solid ? 'text-white' : 'text-black')}`}>
                     {item.day}
                   </span>
                   <div className="flex items-center gap-1">
-                    {getStatusDotColor(item) && <span className={`w-2 h-2 rounded-full ${getStatusDotColor(item)}`} />}
+                    {getStatusDotColor(item) && <span className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${getStatusDotColor(item)}`} />}
                   </div>
                 </div>
 
-                <div className="mt-1">
-                  <p className={`text-[11px] font-bold truncate ${solid ? 'text-white' : 'text-black'}`}>
+                <div className="mt-0.5 sm:mt-1 min-w-0">
+                  <p className={`text-[9px] sm:text-[11px] font-bold truncate leading-tight ${solid ? 'text-white' : 'text-black'}`}>
                     {style?.label || (item.status === 'NOT_APPLICABLE' ? '—' : item.status.replaceAll('_', ' '))}
                   </p>
                   {item.statusDetails && (
-                    <p className={`text-[10px] truncate font-medium ${solid ? 'text-red-100' : 'text-slate-500'}`} title={item.statusDetails}>
+                    <p className={`hidden sm:block text-[10px] truncate font-medium ${solid ? 'text-red-100' : 'text-slate-500'}`} title={item.statusDetails}>
                       {item.statusDetails}
                     </p>
                   )}
                   {item.attendance?.total_work_minutes > 0 && (
-                    <p className={`text-[10px] font-mono font-bold mt-0.5 ${solid ? 'text-white' : 'text-black'}`}>
+                    <p className={`text-[9px] sm:text-[10px] font-mono font-bold mt-0.5 truncate ${solid ? 'text-white' : 'text-black'}`}>
                       {Math.floor(item.attendance.total_work_minutes / 60)}h {item.attendance.total_work_minutes % 60}m
                     </p>
                   )}
                 </div>
 
-                <div className={`text-[10px] flex items-center justify-between ${solid ? 'text-red-100' : 'text-slate-500'}`}>
+                <div className={`hidden sm:flex text-[10px] items-center justify-between ${solid ? 'text-red-100' : 'text-slate-500'}`}>
                   {isToday ? <span className={`font-bold ${solid ? 'text-white' : 'text-blue-600'}`}>Today</span> : <span />}
                   <span className={`${solid ? 'text-white' : 'text-blue-600'} hover:underline text-[9px] font-bold`}>Details &rarr;</span>
                 </div>

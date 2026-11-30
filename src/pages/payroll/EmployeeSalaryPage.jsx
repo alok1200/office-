@@ -106,10 +106,10 @@ export function EmployeeSalaryPage() {
 
   return (
     <div className="space-y-6 bg-white text-black">
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-black text-blue-950 flex items-center gap-2">
-            <IndianRupee className="w-5 h-5 text-blue-600" />
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-black text-blue-950 flex items-center gap-2">
+            <IndianRupee className="w-5 h-5 text-blue-600 shrink-0" />
             <span>Employee Salary &amp; Bank Details</span>
           </h1>
           <p className="text-xs text-slate-600 mt-1">
@@ -117,17 +117,17 @@ export function EmployeeSalaryPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-none min-w-[160px]">
             <input
               type="text"
               placeholder="Search employee or ID..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
             />
             <Search className="w-3.5 h-3.5 text-blue-600 absolute left-2.5 top-2.5" />
           </div>
-          <select value={department} onChange={e => setDepartment(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+          <select value={department} onChange={e => setDepartment(e.target.value)} className="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
             {departments.map(d => <option key={d} value={d}>{d === 'ALL' ? 'All Departments' : d}</option>)}
           </select>
           <button type="button" onClick={load} className="ui-icon-button" aria-label="Refresh salaries">
@@ -150,7 +150,7 @@ export function EmployeeSalaryPage() {
       )}
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[760px] text-left text-xs">
           <thead className="border-b border-slate-200 bg-white text-black font-black uppercase">
             <tr>
               <th className="px-4 py-3.5">Employee</th>

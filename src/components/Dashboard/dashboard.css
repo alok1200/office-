@@ -206,7 +206,13 @@
 .attendance-action.attendance-action-primary:hover:not(:disabled) { background: #174f9a; }
 .attendance-action:disabled { border-color: #e5ebf2; background: #f6f8fb; color: #5e6b82; }
 .dashboard-feed > * { min-width: 0; }
-.dashboard-table-scroll { overflow-x: auto; border: 1px solid var(--dashboard-line); border-radius: 12px; }
+.dashboard-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--dashboard-line);
+  border-radius: 12px;
+  max-width: 100%;
+}
 .dashboard-table-scroll table { min-width: 650px; white-space: nowrap; }
 .dashboard-table-scroll thead { background: #f1f5fc; }
 .dashboard-page .sa-top-grid, .dashboard-admin-side { gap: clamp(14px, 2vw, 22px); }
@@ -228,9 +234,32 @@
   .dashboard-feed { grid-template-columns: minmax(0,1fr); }
 }
 
+@media (max-width: 639px) {
+  .dashboard-hero {
+    padding: 20px 16px;
+    border-radius: 18px;
+    gap: 16px;
+  }
+  .dashboard-hero h1 {
+    font-size: clamp(22px, 6vw, 30px);
+  }
+  .dashboard-hero-actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .dashboard-hero-actions :is(button, select) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .dashboard-surface {
+    padding: 14px;
+    border-radius: 14px;
+  }
+}
+
 @media (max-width: 479px) {
-  .dashboard-hero { border-radius: 18px; }
+  .dashboard-hero { border-radius: 16px; }
   .dashboard-hero-actions { gap: 7px; }
   .dashboard-shortcuts, .dashboard-metrics--payroll, .dashboard-metrics--currency { grid-template-columns: minmax(0,1fr); }
-  .attendance-action { min-height: 48px; }
+  .attendance-action { min-height: 48px; font-size: 11.5px; padding: 6px; }
 }

@@ -87,10 +87,10 @@ export function MonthlySalaryCalculationPage() {
 
   return (
     <div className="space-y-6 bg-white text-black">
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-black text-blue-950 flex items-center gap-2">
-            <Calculator className="w-5 h-5 text-blue-600" />
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-black text-blue-950 flex items-center gap-2">
+            <Calculator className="w-5 h-5 text-blue-600 shrink-0" />
             <span>Monthly Salary Calculation</span>
           </h1>
           <p className="text-xs text-slate-600 mt-1">
@@ -104,8 +104,8 @@ export function MonthlySalaryCalculationPage() {
           <select aria-label="Year" value={year} disabled={Boolean(busy)} onChange={e => changePeriod(setYear, e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
             {[year - 1, year, year + 1].map(y => <option key={y} value={y}>{y}</option>)}
           </select>
-          <div className="relative">
-            <input type="text" placeholder="Filter employee..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" />
+          <div className="relative flex-1 sm:flex-none min-w-[150px]">
+            <input type="text" placeholder="Filter employee..." value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" />
             <Search className="w-3.5 h-3.5 text-blue-600 absolute left-2.5 top-2.5" />
           </div>
           <button type="button" onClick={() => { setError(''); refresh(); }} disabled={loading || Boolean(busy)} className="ui-icon-button" aria-label="Recalculate">
@@ -186,7 +186,7 @@ export function MonthlySalaryCalculationPage() {
 
       {/* Calculation Preview Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[820px] text-left text-xs">
           <thead className="border-b border-slate-200 bg-white text-black font-black uppercase">
             <tr>
               <th className="px-4 py-3.5">Employee Name</th>

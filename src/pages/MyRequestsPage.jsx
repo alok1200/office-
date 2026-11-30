@@ -64,10 +64,10 @@ export function MyRequestsPage() {
   return (
     <div className="space-y-6 bg-white text-black">
       {/* Header */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-black flex items-center gap-2">
-            <Send className="w-5 h-5 text-blue-600" />
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-black text-black flex items-center gap-2">
+            <Send className="w-5 h-5 text-blue-600 shrink-0" />
             <span>My Requests</span>
           </h2>
           <p className="text-xs text-slate-600 font-medium mt-1">
@@ -79,7 +79,7 @@ export function MyRequestsPage() {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="ui-button-primary"
+          className="ui-button-primary w-full sm:w-auto shrink-0"
         >
           <Plus className="w-4 h-4 text-blue-600" />
           <span>New Request</span>
@@ -101,7 +101,7 @@ export function MyRequestsPage() {
             <button
               key={st}
               onClick={() => setFilterStatus(st)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                 filterStatus === st
                   ? 'bg-blue-50 text-black border-2 border-blue-600 shadow-2xs'
                   : 'bg-white border border-slate-200 text-black hover:bg-slate-50'
@@ -113,7 +113,7 @@ export function MyRequestsPage() {
         </div>
         <button
           onClick={fetchMyRequests}
-          className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-blue-600 transition-colors shadow-2xs"
+          className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-blue-600 transition-colors shadow-2xs shrink-0"
           title="Refresh"
         >
           <RefreshCw className="w-3.5 h-3.5 text-blue-600" />
@@ -133,9 +133,9 @@ export function MyRequestsPage() {
         ) : (
           <div className="divide-y divide-slate-100 bg-white">
             {filtered.map((req) => (
-              <div key={req.id} className="p-5 hover:bg-slate-50/60 transition-colors space-y-3">
+              <div key={req.id} className="p-4 sm:p-5 hover:bg-slate-50/60 transition-colors space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-white text-black border border-slate-300 shadow-2xs">
                       {req.metadata?.label || req.request_type}
                     </span>
@@ -143,7 +143,7 @@ export function MyRequestsPage() {
                       {req.start_date === req.end_date ? req.start_date : `${req.start_date} → ${req.end_date}`}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[11px] text-slate-500 font-medium">
                       Submitted {new Date(req.submission_date).toLocaleDateString()}
                     </span>

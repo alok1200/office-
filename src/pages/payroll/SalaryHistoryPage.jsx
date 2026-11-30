@@ -35,20 +35,20 @@ export function SalaryHistoryPage() {
 
   return (
     <div className="space-y-6 bg-white text-black">
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-black text-blue-950 flex items-center gap-2">
-            <History className="w-5 h-5 text-blue-600" />
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-black text-blue-950 flex items-center gap-2">
+            <History className="w-5 h-5 text-blue-600 shrink-0" />
             <span>Salary History</span>
           </h1>
           <p className="text-xs text-slate-600 mt-1">
             {isEmployee ? 'Complete history of your monthly salary revisions.' : 'Audit trail of all employee monthly salary revisions and effective dates.'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           {!isEmployee && (
-            <div className="relative">
-              <input type="text" placeholder="Search employee or reason..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" />
+            <div className="relative flex-1 sm:flex-none">
+              <input type="text" placeholder="Search employee or reason..." value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" />
               <Search className="w-3.5 h-3.5 text-blue-600 absolute left-2.5 top-2.5" />
             </div>
           )}
@@ -66,7 +66,7 @@ export function SalaryHistoryPage() {
       )}
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[700px] text-left text-xs">
           <thead className="border-b border-slate-200 bg-white text-black font-black uppercase">
             <tr>
               {!isEmployee && <th className="px-4 py-3.5">Employee</th>}

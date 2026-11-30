@@ -54,10 +54,10 @@ export function CompanyRequestsTable() {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+    <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-5">
       {/* Header & Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-lg font-black text-black">Company-Wide Employee Requests</h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Read-only inspection of leave, regularization, and WFH submissions across the company
@@ -65,12 +65,12 @@ export function CompanyRequestsTable() {
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Status Filter */}
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
           >
             <option value="ALL">All Statuses</option>
             <option value="PENDING">Pending (Awaiting Super Admin)</option>
@@ -82,7 +82,7 @@ export function CompanyRequestsTable() {
           <select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
           >
             <option value="ALL">All Request Types</option>
             <option value="LEAVE">Leave</option>
@@ -96,7 +96,7 @@ export function CompanyRequestsTable() {
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
           >
             <option value="ALL">All Departments</option>
             <option value="Software development">Software development</option>
@@ -117,14 +117,14 @@ export function CompanyRequestsTable() {
           </button>
 
           {/* Search */}
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-none min-w-[160px]">
             <input
               type="text"
               placeholder="Search employee or reason..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && fetchRequests()}
-              className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-black bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 shadow-2xs"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-black bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 shadow-2xs"
             />
             <Search className="w-3.5 h-3.5 text-blue-600 absolute left-2.5 top-2.5" />
           </div>
@@ -147,7 +147,7 @@ export function CompanyRequestsTable() {
       {error && <p role="alert" className="sa-request-error">{error} <button type="button" onClick={fetchRequests}>Retry</button></p>}
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[720px] text-left text-xs">
           <thead className="bg-white text-black font-black uppercase tracking-wider border-b border-slate-200">
             <tr>
               <th className="px-4 py-3.5">Employee</th>

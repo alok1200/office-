@@ -33,7 +33,35 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator && window.isSe
             }
           });
         });
+
+        // Register Background Sync when connectivity returns
+        if ('sync' in reg) {
+          window.addEventListener('online', () => {
+            reg.sync.register('knooviq-sync').catch(() => {});
+          });
+        }
+
+        // Register Periodic Background Sync where supported and permitted
+        if ('periodicSync' in reg && navigator.permissions) {
+          navigator.permissions
+            .query({ name: 'periodic-background-sync' })
+            .then((status) => {
+              if (status.state === 'granted') {
+                return reg.periodicSync.register('knooviq-periodic-sync', {
+                  minInterval: 12 * 60 * 60 * 1000,
+                });
+              }
+              return undefined;
+            })
+            .catch(() => {});
+        }
       })
       .catch(() => {});
+
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && (event.data.type === 'KNOOVIQ_SYNC' || event.data.type === 'KNOOVIQ_PERIODIC_SYNC')) {
+        window.dispatchEvent(new CustomEvent('knooviq-pwa-sync', { detail: event.data }));
+      }
+    });
   });
 }

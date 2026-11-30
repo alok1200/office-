@@ -34,12 +34,19 @@ function AppContent() {
   // Whenever user changes or signs in, reset to appropriate initial tab (honoring PWA ?tab= shortcuts)
   useEffect(() => {
     if (currentUser) {
-      const requestedTab = typeof window !== 'undefined'
+      const rawTab = typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('tab')
         : null;
-      const allowedShortcuts = ['dashboard', 'calendar', 'my-requests', 'notifications', 'profile'];
+      const requestedTab = rawTab
+        ? rawTab.replace(/^web\+knooviq:\/\//i, '').replace(/^\/+|\/+$/g, '')
+        : null;
+      const allowedShortcuts = ['dashboard', 'calendar', 'my-requests', 'notifications', 'profile', 'hr-attendance'];
       if (requestedTab && allowedShortcuts.includes(requestedTab)) {
-        setCurrentTab(requestedTab === 'dashboard' && isHR ? 'hr-dashboard' : requestedTab);
+        if (requestedTab === 'hr-attendance' && !isHR && !isSuperAdmin) {
+          setCurrentTab('dashboard');
+        } else {
+          setCurrentTab(requestedTab === 'dashboard' && isHR ? 'hr-dashboard' : requestedTab);
+        }
       } else if (isHR) {
         setCurrentTab('hr-dashboard');
       } else {

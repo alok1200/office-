@@ -89,10 +89,10 @@ export function CompanyAttendanceTable() {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+    <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-5">
       {/* Table Header & Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-lg font-black text-black">Company Attendance Overview</h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Read-only company-wide attendance logs and punch duration records
@@ -100,15 +100,15 @@ export function CompanyAttendanceTable() {
         </div>
 
         {/* Filter bar */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Date Picker */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs shadow-2xs">
-            <Calendar className="w-3.5 h-3.5 text-blue-600" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs shadow-2xs w-full sm:w-auto">
+            <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             <input
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              className="bg-transparent font-bold text-black focus:outline-none"
+              className="bg-transparent font-bold text-black focus:outline-none w-full sm:w-auto"
             />
           </div>
 
@@ -116,7 +116,7 @@ export function CompanyAttendanceTable() {
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
           >
             <option value="ALL">All Departments</option>
             <option value="Software development">Software development</option>
@@ -130,7 +130,7 @@ export function CompanyAttendanceTable() {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
           >
             <option value="ALL">All Statuses</option>
             <option value="PRESENT">Present</option>
@@ -140,13 +140,13 @@ export function CompanyAttendanceTable() {
           </select>
 
           {/* Search Form */}
-          <form onSubmit={handleSearchSubmit} className="relative">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:flex-none min-w-[160px]">
             <input
               type="text"
               placeholder="Search employee..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-black bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 shadow-2xs"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-black bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 shadow-2xs"
             />
             <Search className="w-3.5 h-3.5 text-blue-600 absolute left-2.5 top-2.5" />
           </form>
@@ -193,7 +193,7 @@ export function CompanyAttendanceTable() {
       {error && <p role="alert" className="sa-request-error">{error} <button type="button" onClick={fetchAttendance}>Retry</button></p>}
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[780px] text-left text-xs">
           <thead className="bg-white text-black font-black uppercase tracking-wider border-b border-slate-200">
             <tr>
               <th className="px-4 py-3.5">Employee</th>

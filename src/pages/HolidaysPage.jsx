@@ -75,10 +75,10 @@ export function HolidaysPage() {
   return (
     <div className="space-y-6 bg-white text-black">
       {loadError && <p role="alert" className="sa-request-error">{loadError}<button onClick={loadHolidays}>Retry holidays</button></p>}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-black flex items-center gap-2">
-            <CalendarDays className="w-5 h-5 text-blue-600" />
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-black text-black flex items-center gap-2">
+            <CalendarDays className="w-5 h-5 text-blue-600 shrink-0" />
             <span>KNOOVIQ Company Holiday Calendar</span>
           </h2>
           <p className="text-xs text-slate-600 font-medium mt-1">
@@ -89,7 +89,7 @@ export function HolidaysPage() {
         {isSuperAdmin && (
           <button
             onClick={handleOpenAdd}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-blue-600 hover:bg-blue-50 text-black text-xs font-black shadow-xs active:scale-[0.98] transition-all"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-blue-600 hover:bg-blue-50 text-black text-xs font-black shadow-xs active:scale-[0.98] transition-all shrink-0"
           >
             <Plus className="w-4 h-4 text-blue-600" />
             <span>Add Holiday</span>
@@ -104,13 +104,13 @@ export function HolidaysPage() {
       )}
 
       {/* Holiday Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {loading ? (
-          <div className="col-span-4 text-center py-12 text-slate-500 font-medium text-xs">
+          <div className="col-span-full text-center py-12 text-slate-500 font-medium text-xs">
             Loading holidays...
           </div>
         ) : holidays.length === 0 ? (
-          <div className="col-span-4 text-center py-12 text-slate-500 font-medium text-xs">
+          <div className="col-span-full text-center py-12 text-slate-500 font-medium text-xs">
             No holidays declared yet.
           </div>
         ) : (

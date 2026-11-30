@@ -170,26 +170,26 @@ export function EmployeeDirectory({ openAdd = false }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+    <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-5">
       {directoryError && <p role="alert" className="sa-request-error">{directoryError}<button onClick={()=>fetchEmployees()}>Retry employees</button></p>}
       {/* Header & Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-lg font-black text-black">Company Employee Directory</h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Company personnel list, contact info, attendance records and issued company assets
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {canAddEmployee && <button type="button" className="ui-button-primary" onClick={() => { setNotice(''); setAdding(true); }}>
+        <div className="flex flex-wrap items-center gap-2">
+          {canAddEmployee && <button type="button" className="ui-button-primary w-full sm:w-auto" onClick={() => { setNotice(''); setAdding(true); }}>
             <UserPlus className="w-4 h-4" /><span>Add Employee</span>
           </button>}
           {/* Department Filter */}
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-black font-bold focus:outline-none shadow-2xs"
           >
             <option value="ALL">All Departments</option>
             <option value="Software development">Software development</option>
@@ -200,14 +200,14 @@ export function EmployeeDirectory({ openAdd = false }) {
           </select>
 
           {/* Search */}
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-none min-w-[160px]">
             <input
               type="text"
               placeholder="Search by name or ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && fetchEmployees()}
-              className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-black bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 shadow-2xs"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-black bg-white focus:outline-none focus:ring-1 focus:ring-blue-600 shadow-2xs"
             />
             <Search className="w-3.5 h-3.5 text-blue-600 absolute left-2.5 top-2.5" />
           </div>
@@ -218,11 +218,11 @@ export function EmployeeDirectory({ openAdd = false }) {
       {notice && <p role="status" className="p-3 rounded-xl border border-blue-200 text-xs font-bold text-black">{notice}</p>}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {loading ? (
-          <div className="col-span-3 text-center py-12 text-slate-500 font-medium text-xs">
+          <div className="col-span-full text-center py-12 text-slate-500 font-medium text-xs">
             Loading employees...
           </div>
         ) : employees.length === 0 ? (
-          <div className="col-span-3 text-center py-12 text-slate-500 font-medium text-xs">
+          <div className="col-span-full text-center py-12 text-slate-500 font-medium text-xs">
             No employees found.
           </div>
         ) : (

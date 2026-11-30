@@ -49,10 +49,10 @@ export function ProfilePage() {
   if (!currentUser) return null;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 bg-white text-black">
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-        <h2 className="text-xl font-black text-black flex items-center gap-2">
-          <User className="w-5 h-5 text-blue-600" />
+    <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 bg-white text-black">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200">
+        <h2 className="text-lg sm:text-xl font-black text-black flex items-center gap-2">
+          <User className="w-5 h-5 text-blue-600 shrink-0" />
           <span>My Profile & Employment Details</span>
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
@@ -60,12 +60,12 @@ export function ProfilePage() {
         </p>
       </div>
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-5 sm:space-y-6">
         {/* Profile Card Header */}
-        <div className="pb-6 border-b border-slate-200">
+        <div className="pb-5 sm:pb-6 border-b border-slate-200">
           <div>
-            <div className="flex items-center gap-2.5">
-              <h3 className="text-xl font-black text-black">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg sm:text-xl font-black text-black">
                 {currentUser.first_name} {currentUser.last_name}
               </h3>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-black border border-slate-300 shadow-2xs">
@@ -80,34 +80,34 @@ export function ProfilePage() {
         </div>
 
         {/* Detailed Fields Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3">
-            <Mail className="w-4 h-4 text-blue-600 mt-0.5" />
-            <div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3 min-w-0">
+            <Mail className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+            <div className="min-w-0">
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Email Address</p>
-              <p className="text-sm font-bold text-black mt-0.5">{currentUser.email}</p>
+              <p className="text-sm font-bold text-black mt-0.5 break-all">{currentUser.email}</p>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3">
-            <Phone className="w-4 h-4 text-blue-600 mt-0.5" />
-            <div>
+          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3 min-w-0">
+            <Phone className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+            <div className="min-w-0">
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Phone Number</p>
-              <p className="text-sm font-bold text-black mt-0.5">{currentUser.phone || 'No mobile number on file'}</p>
+              <p className="text-sm font-bold text-black mt-0.5 break-words">{currentUser.phone || 'No mobile number on file'}</p>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3">
-            <Building className="w-4 h-4 text-blue-600 mt-0.5" />
-            <div>
+          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3 min-w-0">
+            <Building className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+            <div className="min-w-0">
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Department</p>
-              <p className="text-sm font-bold text-black mt-0.5">{currentUser.department_name}</p>
+              <p className="text-sm font-bold text-black mt-0.5 break-words">{currentUser.department_name}</p>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3">
-            <Calendar className="w-4 h-4 text-blue-600 mt-0.5" />
-            <div>
+          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-start gap-3 min-w-0">
+            <Calendar className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+            <div className="min-w-0">
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Joining Date</p>
               <p className="text-sm font-bold text-black mt-0.5">
                 {new Date(currentUser.joining_date).toLocaleDateString()}
