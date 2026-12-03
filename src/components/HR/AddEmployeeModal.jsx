@@ -10,6 +10,13 @@ export const ASSET_TYPES = [
 export const ASSET_CONDITIONS = [['NEW', 'New'], ['GOOD', 'Good'], ['FAIR', 'Fair'], ['POOR', 'Poor']];
 export const DEPARTMENTS = ['Software development', 'Hr department', 'Digital marketing', 'Sales and distribution', 'Marketing'];
 export const employeeIdInput = { required: true, maxLength: 8, pattern: '(?:[Kk][Ii])?[0-9]{6}', placeholder: 'KI123456', autoCapitalize: 'characters', spellCheck: false };
+const phoneInput = {
+  type: 'tel',
+  required: true,
+  maxLength: 50,
+  pattern: String.raw`(?=(?:[^0-9]*[0-9]){6,15}[^0-9]*$)\s*\+?[0-9\s.\(\)\-\u2010-\u2015]+`,
+  title: 'Enter 6 to 15 digits, with an optional country code.',
+};
 export const employeeIdHint = 'Enter six digits, with or without the KI prefix.';
 const OTHER_DEPARTMENT = '__OTHER__';
 export const assetTypeLabel = value => (ASSET_TYPES.find(([id]) => id === value) || [, value])[1];
@@ -87,11 +94,11 @@ export function AddEmployeeModal({ onClose, onSaved }) {
           <Field label="Last name">{text('last_name', { required: true, maxLength: 100 })}</Field>
           <Field label="Work email">{text('email', { type: 'email', required: true, maxLength: 255, autoComplete: 'off' })}</Field>
           <Field label="Password">{text('password', { type: 'password', required: true, minLength: 8, maxLength: 128, autoComplete: 'new-password', placeholder: 'At least 8 characters' })}</Field>
-          <Field label="Mobile number" hint="With or without a country code.">{text('phone', { type: 'tel', autoComplete: 'tel', required: true, maxLength: 50, placeholder: '+91 98765 43210' })}</Field>
+          <Field label="Mobile number" hint="With or without a country code.">{text('phone', { ...phoneInput, autoComplete: 'tel', placeholder: '+91 98765 43210' })}</Field>
           <Field label="Date of birth">{text('date_of_birth', { type: 'date', required: true, max: today() })}</Field>
           <div className="sm:col-span-2"><Field label="Address"><textarea className={inputClass} rows={2} required maxLength={500} value={form.address} onChange={e => set('address', e.target.value)} /></Field></div>
           <Field label="Emergency contact name">{text('emergency_contact_name', { required: true, maxLength: 150 })}</Field>
-          <Field label="Emergency contact number">{text('emergency_contact_phone', { type: 'tel', required: true, maxLength: 50, placeholder: '98765 43210' })}</Field>
+          <Field label="Emergency contact number">{text('emergency_contact_phone', { ...phoneInput, placeholder: '98765 43210' })}</Field>
         </div>
       </fieldset>
 

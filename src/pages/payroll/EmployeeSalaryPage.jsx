@@ -65,11 +65,16 @@ export function EmployeeSalaryPage() {
   const saveSalary = async (e) => {
     e.preventDefault();
     if (savingSalary || !salaryEmp) return;
+    const amount = salaryVal.trim().replace(',', '.');
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+      setSalaryError('Enter a positive monthly salary with up to two decimal places.');
+      return;
+    }
     setSavingSalary(true);
     setSalaryError('');
     try {
       const res = await api.upsertEmployeeSalary(salaryEmp.id, {
-        monthly_salary: salaryVal,
+        monthly_salary: amount,
         effective_from: effectiveFrom,
         update_reason: reason,
       });
@@ -221,7 +226,7 @@ export function EmployeeSalaryPage() {
             {salaryError && <p role="alert" className="text-xs font-semibold text-rose-700">{salaryError}</p>}
             <div>
               <label className="block text-xs font-black uppercase mb-1">Updated Monthly Salary (₹)</label>
-              <input type="number" step="0.01" min="1" required value={salaryVal} disabled={savingSalary} onChange={e => setSalaryVal(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" placeholder="e.g. 30000" />
+              <input inputMode="decimal" required value={salaryVal} disabled={savingSalary} onChange={e => setSalaryVal(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" placeholder="e.g. 30000.50" />
             </div>
             <div>
               <label className="block text-xs font-black uppercase mb-1">Effective From Date</label>
@@ -257,11 +262,14 @@ export function EmployeeSalaryPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-black uppercase mb-1">Account Number</label>
-                <input required pattern="\d{9,18}" value={bankForm.account_number} disabled={savingBank} onChange={e => setBankForm(f => ({ ...f, account_number: e.target.value }))} placeholder="9–18 digits" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-semibold" />
+                <input required inputMode="numeric" pattern="[0-9]{9,18}" title="Enter 9 to 18 digits." value={bankForm.account_number} disabled={savingBank} onChange={e => {
+                  const accountNumber = e.target.value.replace(/\s+/g, '');
+                  setBankForm(f => ({ ...f, account_number: accountNumber }));
+                }} placeholder="9–18 digits" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-semibold" />
               </div>
               <div>
                 <label className="block text-xs font-black uppercase mb-1">IFSC Code</label>
-                <input required maxLength={11} value={bankForm.ifsc_code} disabled={savingBank} onChange={e => setBankForm(f => ({ ...f, ifsc_code: e.target.value.toUpperCase() }))} placeholder="e.g. HDFC0001234" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-semibold" />
+                <input required pattern="[A-Z]{4}0[A-Z0-9]{6}" title="Enter a valid 11-character IFSC code." value={bankForm.ifsc_code} disabled={savingBank} onChange={e => setBankForm(f => ({ ...f, ifsc_code: e.target.value.toUpperCase() }))} placeholder="e.g. HDFC0001234" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-semibold" />
               </div>
             </div>
             <div>

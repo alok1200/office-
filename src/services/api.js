@@ -45,7 +45,7 @@ export const api = {
       return { success: true };
     }
   },
-  getCurrentUser: async () => {
+  getCurrentSession: async () => {
     const res = await appFetch(`${API_BASE}/auth/me`, {
       headers: getHeaders()
     });
@@ -53,7 +53,11 @@ export const api = {
     if (!res.ok) throw new Error('Could not verify your session. Check your connection and try again.');
     const data = await res.json();
     if (!data.success || !data.user) throw new Error('Could not verify your session. Please try again.');
-    return data.user;
+    return data;
+  },
+  getCurrentUser: async () => {
+    const session = await api.getCurrentSession();
+    return session?.user ?? null;
   },
 
   getAdminOffices: async (userId, signal) => {
