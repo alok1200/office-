@@ -269,6 +269,9 @@ export const api = {
   resetEmployeePassword: async (id, password) => (await appFetch(`${API_BASE}/employees/${id}/password`, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify({ password }) })).json(),
   deleteEmployee: async (id) => (await appFetch(`${API_BASE}/employees/${id}`, { method: 'DELETE', headers: getHeaders() })).json(),
   getMyAssets: async () => (await appFetch(`${API_BASE}/employees/me/assets`, { headers: getHeaders() })).json(),
+  getLateMarks: async (employeeId = 'me', signal) => (
+    await appFetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/late-marks`, { headers: getHeaders(), signal })
+  ).json(),
 
   // Holidays & Notifications
   getHolidays: async (userId) => {

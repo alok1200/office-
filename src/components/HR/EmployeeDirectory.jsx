@@ -7,6 +7,7 @@ import { StatusBadge } from '../Common/StatusBadge';
 import { Search, Mail, Phone, Calendar, Eye, AlertCircle, Building, UserPlus, Plus, Laptop, KeyRound, Trash2, Edit2 } from 'lucide-react';
 import { AddEmployeeModal, AssetFields, blankAsset, assetTypeLabel } from './AddEmployeeModal';
 import { EditEmployeeModal } from './EditEmployeeModal';
+import { LateMarks } from '../Employee/LateMarks';
 
 const day = value => value ? String(value).slice(0, 10) : '—';
 
@@ -350,6 +351,8 @@ export function EmployeeDirectory({ openAdd = false }) {
                 </div>
               </div>
             </div>
+
+            {inspectedEmp.role === 'EMPLOYEE' && <LateMarks key={inspectedEmp.id} employeeId={inspectedEmp.id} />}
 
             {/* Attendance History Section */}
             <div>

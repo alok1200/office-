@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { assetTypeLabel } from '../components/HR/AddEmployeeModal';
+import { LateMarks } from '../components/Employee/LateMarks';
 import { User, Mail, Phone, Calendar, Building, Shield, CheckCircle, Laptop } from 'lucide-react';
 
 function ProfileInventory() {
@@ -115,6 +116,8 @@ export function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {currentUser.role === 'EMPLOYEE' && <LateMarks key={`late-${currentUser.id}`} />}
 
         {(currentUser.role === 'EMPLOYEE' || currentUser.role === 'HR_ADMIN') && (
           <ProfileInventory key={currentUser.id} />
