@@ -6,6 +6,6 @@ export function notificationDestination(notification,role) {
     return {tab:'my-requests',label:'View my requests'};
   }
   if(notification.category==='HOLIDAY')return {tab:'holidays',label:'View company holidays'};
-  if(notification.category==='ATTENDANCE')return {tab:'calendar',label:'View attendance calendar'};
+  if(notification.category==='ATTENDANCE' && role!=='HR_ADMIN')return {tab:'calendar',label:'View attendance calendar'};
   return null;
 }

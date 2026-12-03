@@ -49,7 +49,6 @@ export function Sidebar({ currentTab, setTab }) {
     { id: 'payroll-calculation', label: 'Monthly Salary Calculation', icon: Calculator },
     { id: 'payroll-history', label: 'Salary History', icon: History },
     { section: 'My Workday' },
-    { id: 'calendar', label: 'My Calendar', icon: Calendar },
     { id: 'tickets', label: 'Tickets', icon: Ticket, badge: 'HR' },
     { id: 'holidays', label: 'Holidays', icon: CalendarDays },
     { id: 'notifications', label: 'Notifications', icon: Bell },

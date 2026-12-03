@@ -50,7 +50,7 @@ export function AttendanceCalendar() {
     setCalendarData(null);setSelectedDay(null);fetchCalendar();
     return()=>{++sequence.current;};
   }, [currentUserId, currentYear, currentMonth, employee, isSuperAdmin]);
-  const loadDirectory=async()=>{try{const response=await api.getCompanyEmployees(currentUserId);if(!response.success)throw new Error(response.error);setEmployees(response.data.filter(row=>row.role!=='SUPER_ADMIN'));setDirectoryError('');}catch(error){setDirectoryError(error.message || 'Could not load employees.');}};
+  const loadDirectory=async()=>{try{const response=await api.getCompanyEmployees(currentUserId);if(!response.success)throw new Error(response.error);setEmployees(response.data.filter(row=>row.role==='EMPLOYEE'));setDirectoryError('');}catch(error){setDirectoryError(error.message || 'Could not load employees.');}};
   useEffect(()=>{if(isSuperAdmin)loadDirectory();},[isSuperAdmin,currentUserId]);
   useDataRefresh(()=>{fetchCalendar(true);if(isSuperAdmin)loadDirectory();},['attendance','requests','holidays','employees']);
 

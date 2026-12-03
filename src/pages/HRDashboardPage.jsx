@@ -2,9 +2,7 @@ import {useDataRefresh} from '../hooks/useDataRefresh';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import {
   Users,
-  UserCheck,
   Palmtree,
-  UserX,
   UserPlus,
   Ticket,
   Clock,
@@ -78,10 +76,7 @@ export function HRDashboardPage({ setTab }) {
 
   useDataRefresh(()=>loadAll(true),['attendance','requests','employees','holidays']);
   const total = summary?.totalEmployees ?? 0;
-  const present = summary?.presentToday ?? 0;
   const onLeave = summary?.onLeaveOrWfh ?? 0;
-  const absent = summary?.absent ?? 0;
-  const attendancePct = total > 0 ? Math.round((present / total) * 100) : 0;
   const pendingTickets = tickets.filter((t) => t.status === 'PENDING').length;
 
   const statCards = [
@@ -94,28 +89,12 @@ export function HRDashboardPage({ setTab }) {
       onClick: () => setTab('hr-employees'),
     },
     {
-      label: 'Present Today',
-      value: loading ? '—' : present,
-      sub: loading ? 'Loading…' : `${attendancePct}% attendance rate`,
-      icon: UserCheck,
-      tone: 'green',
-      onClick: () => setTab('hr-attendance'),
-    },
-    {
       label: 'On Leave / WFH',
       value: loading ? '—' : onLeave,
       sub: 'Approved time-off today',
       icon: Palmtree,
       tone: 'indigo',
       onClick: () => setTab('hr-company-requests'),
-    },
-    {
-      label: 'Absent Today',
-      value: loading ? '—' : absent,
-      sub: pendingTickets ? `${pendingTickets} pending ticket(s)` : 'No pending tickets',
-      icon: UserX,
-      tone: 'rose',
-      onClick: () => setTab('tickets'),
     },
   ];
 
@@ -167,7 +146,7 @@ export function HRDashboardPage({ setTab }) {
       {loadError && <p role="alert" className="sa-request-error">{loadError} <button type="button" onClick={()=>loadAll(true)}>Retry</button></p>}
       <section className="dashboard-section" aria-labelledby="hr-metrics-heading">
         <h2 id="hr-metrics-heading" className="dashboard-section-title">Company attendance today</h2>
-        <div className="dashboard-metrics dashboard-metrics--wide">
+        <div className="dashboard-metrics">
           {statCards.map(card => <DashboardMetric key={card.label} label={card.label} value={card.value} detail={card.sub} icon={card.icon} tone={card.tone} onClick={card.onClick} />)}
         </div>
       </section>

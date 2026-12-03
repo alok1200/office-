@@ -41,7 +41,7 @@ function AppContent() {
         ? rawTab.replace(/^web\+knooviq:\/\//i, '').replace(/^\/+|\/+$/g, '')
         : null;
       const allowedShortcuts = ['dashboard', 'calendar', 'my-requests', 'notifications', 'profile', 'hr-attendance'];
-      if (requestedTab && allowedShortcuts.includes(requestedTab)) {
+      if (requestedTab && allowedShortcuts.includes(requestedTab) && !(isHR && requestedTab === 'calendar')) {
         if (requestedTab === 'hr-attendance' && !isHR && !isSuperAdmin) {
           setCurrentTab('dashboard');
         } else {
@@ -105,7 +105,7 @@ function AppContent() {
       case 'hr-dashboard':
         return <HRDashboardPage setTab={setCurrentTab} />;
       case 'calendar':
-        return <CalendarPage />;
+        return isHR ? <HRDashboardPage setTab={setCurrentTab} /> : <CalendarPage />;
       case 'tickets':
         return <AttendanceTicketsPage />;
       case 'my-requests':

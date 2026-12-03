@@ -30,7 +30,6 @@ export function Layout({ currentTab, setTab, children }) {
         { id: 'hr-dashboard', label: 'Home', icon: LayoutDashboard },
         { id: 'hr-employees', label: 'Team', icon: Users },
         { id: 'payroll-dashboard', label: 'Payroll', icon: Wallet },
-        { id: 'calendar', label: 'Calendar', icon: Calendar },
         { id: 'profile', label: 'Profile', icon: User },
       ]
     : [
