@@ -32,10 +32,8 @@ export function EmployeeNotificationSettings() {
   const [statusMessage, setStatusMessage] = useState('');
   const [error, setError] = useState('');
 
-  // Strictly Employee-only component (never shown to HR Admin or Super Admin)
-  if (role !== 'EMPLOYEE') return null;
-
   useEffect(() => {
+    if (role !== 'EMPLOYEE') return undefined;
     let active = true;
     const supported =
       typeof window !== 'undefined' &&
@@ -73,7 +71,10 @@ export function EmployeeNotificationSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [role]);
+
+  // Strictly Employee-only component (never shown to HR Admin or Super Admin)
+  if (role !== 'EMPLOYEE') return null;
 
   const togglePref = async (field) => {
     if (saving) return;
