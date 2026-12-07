@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api } from '../services/api';
+import { getCurrentPushSubscription } from '../services/pwaNotifications';
 const AuthContext = createContext(null);
 
 function clearSession() {
@@ -80,7 +81,12 @@ export function AuthProvider({ children }) {
     } catch { return { success: false, error: 'Sign-in could not be completed. Check your connection and try again.' }; }
   };
   const logout = async () => {
-    try { await api.logout(); }
+    try {
+      const subscription = session?.user.role === 'EMPLOYEE'
+        ? await getCurrentPushSubscription().catch(() => null)
+        : null;
+      await Promise.allSettled([api.logout(subscription?.endpoint), subscription?.unsubscribe()]);
+    }
     finally { clearSession(); setSession(null); }
   };
   const currentUser = session?.user ?? null;

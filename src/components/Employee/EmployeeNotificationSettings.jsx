@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bell, BellOff, CheckCircle2, Clock, AlertCircle, Smartphone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { getCurrentPushSubscription, waitForPushRegistration } from '../../services/pwaNotifications';
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -15,7 +16,7 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 export function EmployeeNotificationSettings() {
-  const { role } = useAuth();
+  const { role, currentUserId } = useAuth();
   const [prefs, setPrefs] = useState({
     enabled: true,
     check_in_reminder: true,
@@ -59,19 +60,26 @@ export function EmployeeNotificationSettings() {
         if (active) setLoading(false);
       });
 
+    const checkDevice = async () => {
+      setPermission(Notification.permission);
+      try {
+        const sub = await getCurrentPushSubscription();
+        const status = sub && await api.getEmployeePushSubscriptionStatus(sub.endpoint);
+        if (active) setSubscribedOnDevice(Boolean(status?.success && status.data?.active));
+      } catch {
+        if (active) setSubscribedOnDevice(false);
+      }
+    };
     if (supported) {
-      navigator.serviceWorker.ready
-        .then((reg) => reg.pushManager.getSubscription())
-        .then((sub) => {
-          if (active) setSubscribedOnDevice(Boolean(sub));
-        })
-        .catch(() => {});
+      void checkDevice();
+      window.addEventListener('focus', checkDevice);
     }
 
     return () => {
       active = false;
+      window.removeEventListener('focus', checkDevice);
     };
-  }, [role]);
+  }, [role, currentUserId]);
 
   // Strictly Employee-only component (never shown to HR Admin or Super Admin)
   if (role !== 'EMPLOYEE') return null;
@@ -115,12 +123,20 @@ export function EmployeeNotificationSettings() {
         throw new Error(keyRes.error || 'Could not load push server key.');
       }
 
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await waitForPushRegistration();
+      const applicationServerKey = urlBase64ToUint8Array(keyRes.data.publicKey);
       let sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        const existingKey = new Uint8Array(sub.options?.applicationServerKey || []);
+        if (existingKey.length !== applicationServerKey.length || existingKey.some((byte, i) => byte !== applicationServerKey[i])) {
+          await sub.unsubscribe();
+          sub = null;
+        }
+      }
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(keyRes.data.publicKey),
+          applicationServerKey,
         });
       }
 
@@ -132,7 +148,7 @@ export function EmployeeNotificationSettings() {
         ...old,
         active_subscriptions: saveRes.data?.active_subscriptions ?? Math.max(1, old.active_subscriptions),
       }));
-      setStatusMessage('Background push alerts enabled. Reminders will arrive even when the app is closed.');
+      setStatusMessage('Push alerts enabled on this device. Send a test to check delivery.');
     } catch (err) {
       setError(err.message || 'Could not enable push notifications on this device.');
     } finally {
@@ -146,16 +162,44 @@ export function EmployeeNotificationSettings() {
     setError('');
     setStatusMessage('');
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      const endpoint = sub?.endpoint;
-      if (sub) await sub.unsubscribe().catch(() => {});
-      await api.removeEmployeePushSubscription(endpoint);
+      const sub = await getCurrentPushSubscription();
+      if (sub) {
+        const res = await api.removeEmployeePushSubscription(sub.endpoint);
+        if (!res.success) throw new Error(res.error || 'Could not disable push alerts.');
+        await sub.unsubscribe().catch(() => {});
+      }
       setSubscribedOnDevice(false);
       setPrefs((old) => ({ ...old, active_subscriptions: Math.max(0, old.active_subscriptions - 1) }));
       setStatusMessage('Push alerts disabled for this device.');
     } catch (err) {
       setError(err.message || 'Could not disable push alerts.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const sendTestPush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setError('');
+    setStatusMessage('');
+    try {
+      const sub = await getCurrentPushSubscription();
+      if (!sub) {
+        setSubscribedOnDevice(false);
+        throw new Error('Enable push alerts on this device first.');
+      }
+      const res = await api.sendEmployeeTestPush(sub.endpoint);
+      if (!res.success) {
+        if (res.status === 404 || res.status === 410) {
+          setSubscribedOnDevice(false);
+          if (res.status === 410) await sub.unsubscribe().catch(() => {});
+        }
+        throw new Error(res.error || 'Could not send the test alert.');
+      }
+      setStatusMessage(res.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setPushBusy(false);
     }
@@ -225,10 +269,10 @@ export function EmployeeNotificationSettings() {
           <Smartphone className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
           {subscribedOnDevice && permission === 'granted' ? (
             <span className="font-semibold text-emerald-700">
-              Background PWA push active on this device (works even when app is closed).
+              This device is registered for background push alerts.
             </span>
           ) : !pushSupported ? (
-            <span>Open over HTTPS in a supported browser/PWA to enable closed-app push notifications.</span>
+            <span>Use HTTPS in a supported browser. On iPhone or iPad, add KNOOVIQ to the Home Screen and open it there.</span>
           ) : permission === 'denied' ? (
             <span className="text-rose-700 font-semibold">
               Notifications are blocked in browser/device settings. Allow them for KNOOVIQ to receive push alerts.
@@ -240,6 +284,11 @@ export function EmployeeNotificationSettings() {
 
         {pushSupported && permission !== 'denied' && (
           subscribedOnDevice && permission === 'granted' ? (
+            <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={pushBusy} onClick={sendTestPush} className="ui-button-primary text-xs">
+              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Send Test Push</span>
+            </button>
             <button
               type="button"
               disabled={pushBusy}
@@ -247,8 +296,9 @@ export function EmployeeNotificationSettings() {
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0"
             >
               <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{pushBusy ? 'Updating…' : 'Disable on Device'}</span>
+              <span>Disable on Device</span>
             </button>
+            </div>
           ) : (
             <button
               type="button"

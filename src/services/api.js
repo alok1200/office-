@@ -34,11 +34,13 @@ export const api = {
     });
     return res.json();
   },
-  logout: async () => {
+  logout: async (pushEndpoint) => {
     try {
       const res = await appFetch(`${API_BASE}/auth/logout`, {
         method: 'POST',
-        headers: getHeaders()
+        headers: getHeaders(),
+        body: pushEndpoint ? JSON.stringify({ push_endpoint: pushEndpoint }) : undefined,
+        signal: AbortSignal.timeout(5000),
       });
       return res.json();
     } catch (e) {
@@ -355,9 +357,21 @@ export const api = {
     const res = await appFetch(`${API_BASE}/employee-notifications/subscriptions`, {
       method: 'DELETE',
       headers: getHeaders(),
-      body: JSON.stringify(endpoint ? { endpoint } : {})
+      body: JSON.stringify({ endpoint })
     });
     return res.json();
+  },
+  getEmployeePushSubscriptionStatus: async (endpoint) => {
+    const res = await appFetch(`${API_BASE}/employee-notifications/subscriptions/status`, {
+      method: 'POST', headers: getHeaders(), body: JSON.stringify({ endpoint }),
+    });
+    return res.json();
+  },
+  sendEmployeeTestPush: async (endpoint) => {
+    const res = await appFetch(`${API_BASE}/employee-notifications/subscriptions/test`, {
+      method: 'POST', headers: getHeaders(), body: JSON.stringify({ endpoint }),
+    });
+    return { ...await res.json(), status: res.status };
   },
 
   // Payroll & Monthly Salary Management
