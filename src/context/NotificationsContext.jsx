@@ -117,17 +117,17 @@ export function NotificationsProvider({ children }) {
       return;
     }
     refresh();
+    const pollRefresh = () => refresh({ silent: true });
     const visibleRefresh = () => { if (document.visibilityState === 'visible') refresh({ silent: true }); };
-    const syncRefresh = () => refresh({ silent: true });
-    const timer = setInterval(visibleRefresh, 5000);
+    const timer = setInterval(pollRefresh, 5000);
     document.addEventListener('visibilitychange', visibleRefresh);
-    window.addEventListener('knooviq-pwa-sync', syncRefresh);
+    window.addEventListener('knooviq-pwa-sync', pollRefresh);
     return () => {
       ++version.current;
       request.current?.abort();
       clearInterval(timer);
       document.removeEventListener('visibilitychange', visibleRefresh);
-      window.removeEventListener('knooviq-pwa-sync', syncRefresh);
+      window.removeEventListener('knooviq-pwa-sync', pollRefresh);
     };
   }, [currentUserId, refresh]);
 
@@ -146,6 +146,33 @@ export function NotificationsProvider({ children }) {
     );
     refresh({ silent: true });
   };
+
+  const markAllAsRead = async () => {
+    const res = await api.markAllNotificationsRead(currentUserId);
+    if (!res.success) throw new Error(res.error || 'Could not mark all notifications as read.');
+    if (owner.current !== currentUserId) return;
+    ++version.current;
+    request.current?.abort();
+    setState((old) =>
+      old.owner !== currentUserId
+        ? old
+        : { ...old, notifications: old.notifications.map((n) => ({ ...n, is_read: true })) }
+    );
+    refresh({ silent: true });
+  };
+
+  const sendTestNotification = useCallback(async () => {
+    let perm = notificationPermission;
+    if (perm === 'default') {
+      perm = await requestNotificationPermission();
+    }
+    showPwaNotification({
+      id: `test-${Date.now()}`,
+      title: 'KNOOVIQ PWA Alerts Active',
+      message: 'Employee Check-In and Check-Out alerts will appear here automatically.',
+    });
+    return perm;
+  }, [notificationPermission, requestNotificationPermission]);
 
   const notifications = state.owner === currentUserId ? state.notifications : [];
   const unreadCount = notifications.filter((n) => !n.is_read).length;
@@ -167,6 +194,8 @@ export function NotificationsProvider({ children }) {
     error: state.owner === currentUserId ? state.error : '',
     refresh,
     markAsRead,
+    markAllAsRead,
+    sendTestNotification,
     notificationPermission,
     requestNotificationPermission,
   };

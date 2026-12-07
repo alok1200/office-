@@ -316,6 +316,49 @@ export const api = {
     });
     return res.json();
   },
+  markAllNotificationsRead: async (userId) => {
+    const res = await appFetch(`${API_BASE}/notifications/read-all`, {
+      method: 'PATCH',
+      headers: getHeaders(userId)
+    });
+    return res.json();
+  },
+  getEmployeeVapidPublicKey: async () => {
+    const res = await appFetch(`${API_BASE}/employee-notifications/vapid-public-key`, {
+      headers: getHeaders()
+    });
+    return res.json();
+  },
+  getEmployeeNotificationPreferences: async () => {
+    const res = await appFetch(`${API_BASE}/employee-notifications/preferences`, {
+      headers: getHeaders()
+    });
+    return res.json();
+  },
+  updateEmployeeNotificationPreferences: async (payload) => {
+    const res = await appFetch(`${API_BASE}/employee-notifications/preferences`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(payload)
+    });
+    return res.json();
+  },
+  saveEmployeePushSubscription: async (subscription) => {
+    const res = await appFetch(`${API_BASE}/employee-notifications/subscriptions`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ subscription })
+    });
+    return res.json();
+  },
+  removeEmployeePushSubscription: async (endpoint) => {
+    const res = await appFetch(`${API_BASE}/employee-notifications/subscriptions`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+      body: JSON.stringify(endpoint ? { endpoint } : {})
+    });
+    return res.json();
+  },
 
   // Payroll & Monthly Salary Management
   getPayrollDashboard: async (filters = {}) => {

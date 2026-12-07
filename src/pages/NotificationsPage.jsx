@@ -10,10 +10,11 @@ const timestamp = value => {
   return Number.isNaN(parsed.getTime()) ? 'Date unavailable' : parsed.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 };
 export function NotificationsPage({ setTab }) {
-  const { notifications, unreadCount, loading, error, refresh, markAsRead, notificationPermission, requestNotificationPermission } = useNotifications();
+  const { notifications, unreadCount, loading, error, refresh, markAsRead, markAllAsRead, sendTestNotification, notificationPermission, requestNotificationPermission } = useNotifications();
   const { role } = useAuth();
   const [actionError, setActionError] = useState('');
   const [marking, setMarking] = useState(null);
+  const [markingAll, setMarkingAll] = useState(false);
   const [filter, setFilter] = useState('ALL');
   const handleMarkAsRead = async id => {
     setMarking(id); setActionError('');
@@ -21,18 +22,39 @@ export function NotificationsPage({ setTab }) {
     catch (error) { setActionError(error.message); }
     finally { setMarking(null); }
   };
+  const handleMarkAllRead = async () => {
+    setMarkingAll(true); setActionError('');
+    try { await markAllAsRead(); }
+    catch (error) { setActionError(error.message); }
+    finally { setMarkingAll(false); }
+  };
   const shown = notifications.filter(item => filter !== 'UNREAD' || !item.is_read);
   return <div className="space-y-6">
     <header className="inbox-heading">
-      <div><h1><Bell size={23} />Notifications <span className="inbox-count">{unreadCount} unread</span></h1><p>Check-in/check-out alerts, request responses, attendance updates and company announcements.</p></div>
-      <div className="flex items-center gap-2">
+      <div>
+        <h1><Bell size={23} />Notifications <span className="inbox-count">{unreadCount} unread</span></h1>
+        <p>Check-in/check-out alerts, request responses, attendance updates and company announcements.</p>
+        {notificationPermission === 'denied' && (
+          <p className="text-xs text-rose-700 font-semibold mt-1">
+            OS alerts are blocked in browser/device settings. Allow notifications for this site to receive pop-up alerts.
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         {notificationPermission === 'default' && (
           <button type="button" className="ui-button-primary text-xs" onClick={requestNotificationPermission}>
             <Bell size={15} /><span>Enable PWA Alerts</span>
           </button>
         )}
         {notificationPermission === 'granted' && (
-          <span className="inbox-count">PWA Alerts On</span>
+          <button type="button" className="notification-read-button" onClick={sendTestNotification}>
+            <Bell size={14} /><span>Test PWA Alert</span>
+          </button>
+        )}
+        {unreadCount > 0 && (
+          <button type="button" className="notification-read-button" onClick={handleMarkAllRead} disabled={markingAll}>
+            <Check size={14} /><span>{markingAll ? 'Marking…' : 'Mark all read'}</span>
+          </button>
         )}
         <button type="button" className="ui-icon-button" onClick={() => refresh()} disabled={loading} aria-label="Refresh notifications"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button>
       </div>

@@ -1,0 +1,279 @@
+import React, { useEffect, useState } from 'react';
+import { Bell, BellOff, CheckCircle2, Clock, AlertCircle, Smartphone } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) {
+    output[i] = raw.charCodeAt(i);
+  }
+  return output;
+}
+
+export function EmployeeNotificationSettings() {
+  const { role } = useAuth();
+  const [prefs, setPrefs] = useState({
+    enabled: true,
+    check_in_reminder: true,
+    break_reminder: true,
+    check_out_reminder: true,
+    active_subscriptions: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [permission, setPermission] = useState('default');
+  const [subscribedOnDevice, setSubscribedOnDevice] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [error, setError] = useState('');
+
+  // Strictly Employee-only component (never shown to HR Admin or Super Admin)
+  if (role !== 'EMPLOYEE') return null;
+
+  useEffect(() => {
+    let active = true;
+    const supported =
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      'serviceWorker' in navigator &&
+      'PushManager' in window &&
+      window.isSecureContext;
+    setPushSupported(supported);
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setPermission(Notification.permission);
+    }
+
+    api
+      .getEmployeeNotificationPreferences()
+      .then((res) => {
+        if (!active) return;
+        if (res.success && res.data) {
+          setPrefs(res.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    if (supported) {
+      navigator.serviceWorker.ready
+        .then((reg) => reg.pushManager.getSubscription())
+        .then((sub) => {
+          if (active) setSubscribedOnDevice(Boolean(sub));
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const togglePref = async (field) => {
+    if (saving) return;
+    const nextValue = !prefs[field];
+    const optimistic = { ...prefs, [field]: nextValue };
+    setPrefs(optimistic);
+    setSaving(true);
+    setError('');
+    setStatusMessage('');
+    try {
+      const res = await api.updateEmployeeNotificationPreferences({ [field]: nextValue });
+      if (!res.success) throw new Error(res.error || 'Could not update preference.');
+      if (res.data) setPrefs((old) => ({ ...old, ...res.data }));
+      setStatusMessage(res.message || 'Notification preference saved.');
+    } catch (err) {
+      setPrefs(prefs);
+      setError(err.message || 'Could not save notification preference.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const enablePushOnDevice = async () => {
+    if (pushBusy || !pushSupported) return;
+    setPushBusy(true);
+    setError('');
+    setStatusMessage('');
+    try {
+      const perm = await Notification.requestPermission();
+      setPermission(perm);
+      if (perm !== 'granted') {
+        setError('Notification permission was not granted. Allow notifications in browser/device settings.');
+        return;
+      }
+
+      const keyRes = await api.getEmployeeVapidPublicKey();
+      if (!keyRes.success || !keyRes.data?.publicKey) {
+        throw new Error(keyRes.error || 'Could not load push server key.');
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyRes.data.publicKey),
+        });
+      }
+
+      const saveRes = await api.saveEmployeePushSubscription(sub.toJSON());
+      if (!saveRes.success) throw new Error(saveRes.error || 'Could not register push subscription.');
+
+      setSubscribedOnDevice(true);
+      setPrefs((old) => ({
+        ...old,
+        active_subscriptions: saveRes.data?.active_subscriptions ?? Math.max(1, old.active_subscriptions),
+      }));
+      setStatusMessage('Background push alerts enabled. Reminders will arrive even when the app is closed.');
+    } catch (err) {
+      setError(err.message || 'Could not enable push notifications on this device.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const disablePushOnDevice = async () => {
+    if (pushBusy || !pushSupported) return;
+    setPushBusy(true);
+    setError('');
+    setStatusMessage('');
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      const endpoint = sub?.endpoint;
+      if (sub) await sub.unsubscribe().catch(() => {});
+      await api.removeEmployeePushSubscription(endpoint);
+      setSubscribedOnDevice(false);
+      setPrefs((old) => ({ ...old, active_subscriptions: Math.max(0, old.active_subscriptions - 1) }));
+      setStatusMessage('Push alerts disabled for this device.');
+    } catch (err) {
+      setError(err.message || 'Could not disable push alerts.');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  return (
+    <section className="dashboard-surface space-y-4" aria-labelledby="employee-reminders-heading">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="employee-reminders-heading" className="text-base font-bold text-blue-950 flex items-center gap-2">
+            <Bell className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+            <span>Daily Attendance Reminders (IST)</span>
+          </h2>
+          <p className="text-xs text-slate-600 mt-0.5">
+            Automatic reminders on working days at 11:00 AM (Check-In), 2:00 PM (Break), and 8:00 PM (Check-Out) if not yet recorded.
+          </p>
+        </div>
+
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-black cursor-pointer shrink-0">
+          <input
+            type="checkbox"
+            checked={Boolean(prefs.enabled)}
+            disabled={loading || saving}
+            onChange={() => togglePref('enabled')}
+            className="w-4 h-4 accent-blue-600"
+          />
+          <span>{prefs.enabled ? 'Reminders Enabled' : 'Reminders Paused'}</span>
+        </label>
+      </div>
+
+      {/* Individual reminder toggles */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {[
+          { key: 'check_in_reminder', time: '11:00 AM', label: 'Check-In Reminder' },
+          { key: 'break_reminder', time: '2:00 PM', label: 'Break Reminder' },
+          { key: 'check_out_reminder', time: '8:00 PM', label: 'Check-Out Reminder' },
+        ].map((item) => (
+          <label
+            key={item.key}
+            className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-xs transition ${
+              prefs.enabled && prefs[item.key]
+                ? 'border-blue-200 bg-blue-50/40 text-blue-950'
+                : 'border-slate-200 bg-white text-slate-500'
+            }`}
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                <strong className="block font-bold">{item.time}</strong>
+                <span>{item.label}</span>
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={Boolean(prefs[item.key])}
+              disabled={loading || saving || !prefs.enabled}
+              onChange={() => togglePref(item.key)}
+              className="w-4 h-4 accent-blue-600 shrink-0"
+            />
+          </label>
+        ))}
+      </div>
+
+      {/* Background Push Device Subscription Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div className="flex items-center gap-2 text-xs text-slate-600">
+          <Smartphone className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+          {subscribedOnDevice && permission === 'granted' ? (
+            <span className="font-semibold text-emerald-700">
+              Background PWA push active on this device (works even when app is closed).
+            </span>
+          ) : !pushSupported ? (
+            <span>Open over HTTPS in a supported browser/PWA to enable closed-app push notifications.</span>
+          ) : permission === 'denied' ? (
+            <span className="text-rose-700 font-semibold">
+              Notifications are blocked in browser/device settings. Allow them for KNOOVIQ to receive push alerts.
+            </span>
+          ) : (
+            <span>Enable push notifications on this device to receive reminders even when KNOOVIQ is closed.</span>
+          )}
+        </div>
+
+        {pushSupported && permission !== 'denied' && (
+          subscribedOnDevice && permission === 'granted' ? (
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={disablePushOnDevice}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0"
+            >
+              <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{pushBusy ? 'Updating…' : 'Disable on Device'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={enablePushOnDevice}
+              className="ui-button-primary text-xs shrink-0"
+            >
+              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{pushBusy ? 'Enabling…' : 'Enable Push Alerts'}</span>
+            </button>
+          )
+        )}
+      </div>
+
+      {statusMessage && (
+        <p role="status" className="text-xs font-semibold text-blue-800 flex items-center gap-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+          <span>{statusMessage}</span>
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-xs font-semibold text-rose-700 flex items-center gap-1.5">
+          <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      )}
+    </section>
+  );
+}
