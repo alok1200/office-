@@ -11,8 +11,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
+    let controlled = Boolean(navigator.serviceWorker.controller);
     let refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!controlled) {
+        controlled = true;
+        return;
+      }
       if (refreshing) return;
       refreshing = true;
       window.location.reload();

@@ -4,7 +4,8 @@
 // - Network-first with branded offline fallback for HTML navigations
 // - Background Sync, Periodic Background Sync, Push Notifications & Widget handlers
 // - NEVER caches /api/* or /downloads/* so attendance, GPS, JWT auth & payroll stay 100% live & secure
-const CACHE_NAME = 'knooviq-pwa-v3';
+const CACHE_PREFIX = 'knooviq-pwa-';
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -20,27 +21,26 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_URLS))
       .catch(() => {})
-      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
   }
 });
 
 // Background Sync: notify open app windows when connectivity returns
 self.addEventListener('sync', (event) => {
-  if (event.tag === 'knooviq-sync' || event.tag) {
+  if (event.tag === 'knooviq-sync') {
     event.waitUntil(
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
         clients.forEach((client) => {
@@ -53,7 +53,7 @@ self.addEventListener('sync', (event) => {
 
 // Periodic Background Sync: keep cached shell fresh and notify open windows
 self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'knooviq-periodic-sync' || event.tag) {
+  if (event.tag === 'knooviq-periodic-sync') {
     event.waitUntil(
       caches.open(CACHE_NAME)
         .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
@@ -79,15 +79,16 @@ self.addEventListener('push', (event) => {
   if (event.data) {
     try {
       const parsed = event.data.json();
-      payload = {
-        title: parsed.title || payload.title,
-        body: parsed.body || parsed.message || payload.body,
-        url: parsed.url || payload.url,
-        tag: parsed.tag || payload.tag,
-      };
+      if (parsed && typeof parsed === 'object') {
+        const body = parsed.body || parsed.message;
+        if (typeof body === 'string' && body) payload.body = body.slice(0, 500);
+        if (typeof parsed.title === 'string' && parsed.title) payload.title = parsed.title.slice(0, 100);
+        if (typeof parsed.tag === 'string' && parsed.tag) payload.tag = parsed.tag.slice(0, 120);
+        payload.url = notificationUrl(parsed.url).href;
+      }
     } catch {
       const text = event.data.text();
-      if (text) payload.body = text;
+      if (text) payload.body = text.slice(0, 500);
     }
   }
 
@@ -98,32 +99,40 @@ self.addEventListener('push', (event) => {
       badge: '/icons/icon-192.png',
       vibrate: [200, 100, 200],
       tag: payload.tag,
-      renotify: true,
       data: { url: payload.url },
     })
   );
 });
 
+function notificationUrl(value) {
+  try {
+    if (typeof value === 'string') {
+      const url = new URL(value, self.location.origin);
+      if (url.origin === self.location.origin && url.pathname === '/' && !url.username && !url.password) return url;
+    }
+  } catch {
+    // Invalid destinations open the app inbox.
+  }
+  return new URL('/?tab=notifications', self.location.origin);
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/?tab=notifications';
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ('focus' in client) {
-          client.focus();
-          if ('navigate' in client) {
-            client.navigate(targetUrl).catch(() => {});
-          }
-          return;
-        }
+  const targetUrl = notificationUrl(event.notification.data?.url);
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      const clientUrl = new URL(client.url);
+      if (clientUrl.origin !== targetUrl.origin || clientUrl.pathname !== '/') continue;
+      try {
+        const destination = await client.navigate(targetUrl.href);
+        if (destination) return await destination.focus();
+      } catch {
+        // Try another app window if this one closed while navigating.
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-      return undefined;
-    })
-  );
+    }
+    return self.clients.openWindow(targetUrl.href);
+  })());
 });
 
 // PWA Widgets lifecycle (Windows / Edge Widgets Board)
@@ -162,7 +171,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache-first with background refresh
+  // Versioned Vite assets stay usable without a network request on each visit.
+  const immutable = /^\/assets\/.+-[\w-]{8}\.[\w.]+$/.test(url.pathname);
   const isStaticAsset =
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/fonts/') ||
@@ -171,19 +181,19 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/widgets/');
 
   if (isStaticAsset) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
-        const networkPromise = fetch(request)
-          .then((response) => {
-            if (response && response.ok && response.status === 200) {
-              cache.put(request, response.clone()).catch(() => {});
-            }
-            return response;
-          })
-          .catch(() => null);
-        return cached || (await networkPromise) || Response.error();
-      })
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      if (immutable && cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.status === 200 && !response.redirected && !/\b(?:no-store|private)\b/i.test(response.headers.get('cache-control') || '')) {
+          await cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      } catch {
+        return cached || Response.error();
+      }
+    })());
   }
 });

@@ -35,16 +35,20 @@ export const api = {
     return res.json();
   },
   logout: async (pushEndpoint) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
       const res = await appFetch(`${API_BASE}/auth/logout`, {
         method: 'POST',
         headers: getHeaders(),
         body: pushEndpoint ? JSON.stringify({ push_endpoint: pushEndpoint }) : undefined,
-        signal: AbortSignal.timeout(5000),
+        signal: controller.signal,
       });
       return res.json();
     } catch (e) {
       return { success: true };
+    } finally {
+      clearTimeout(timeout);
     }
   },
   getCurrentSession: async () => {

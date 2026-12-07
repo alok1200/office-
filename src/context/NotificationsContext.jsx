@@ -2,43 +2,43 @@ import { useDataRefresh } from '../hooks/useDataRefresh';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
+import { waitForPushRegistration } from '../services/pwaNotifications';
 
 const NotificationsContext = createContext(null);
 
-function showPwaNotification(item) {
+function showPwaNotification(item, { native = true } = {}) {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('knooviq-live-notification', { detail: item }));
 
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!native || !('Notification' in window) || Notification.permission !== 'granted') return;
 
   const options = {
-    body: item.message,
+    body: 'Open KNOOVIQ to view this update.',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: `knooviq-notif-${item.id}`,
-    renotify: true,
     data: { url: '/?tab=notifications' },
   };
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.ready
+    waitForPushRegistration()
       .then((reg) => {
         if (typeof reg.showNotification === 'function') {
-          return reg.showNotification(item.title, options);
+          return reg.showNotification('KNOOVIQ Attendance', options);
         }
-        new Notification(item.title, options);
+        new Notification('KNOOVIQ Attendance', options);
         return undefined;
       })
       .catch(() => {
         try {
-          new Notification(item.title, options);
+          new Notification('KNOOVIQ Attendance', options);
         } catch {
           // Ignore environments where direct Notification constructor is blocked
         }
       });
   } else {
     try {
-      new Notification(item.title, options);
+      new Notification('KNOOVIQ Attendance', options);
     } catch {
       // Ignore
     }
@@ -75,15 +75,17 @@ export function NotificationsProvider({ children }) {
 
   const refresh = useCallback(async ({ silent = false } = {}) => {
     if (!currentUserId || owner.current !== currentUserId) return;
+    if (silent && request.current && !request.current.signal.aborted) return;
     const sequence = ++version.current;
     request.current?.abort();
     const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(new Error('Loading notifications timed out. Please retry.')), 15000);
     request.current = controller;
     if (!silent) setState((old) => ({ ...old, loading: true, error: '' }));
     try {
       const res = await api.getNotifications(currentUserId, controller.signal);
       if (!res.success) throw new Error(res.error || 'Could not load notifications.');
-      if (sequence === version.current) {
+      if (sequence === version.current && owner.current === currentUserId) {
         const list = res.data || [];
         // Seed existing IDs on first load for this user; announce any newly arrived unread items in PWA
         if (initializedForUserRef.current !== currentUserId) {
@@ -93,7 +95,11 @@ export function NotificationsProvider({ children }) {
           const freshUnread = list.filter((n) => !n.is_read && !seenIdsRef.current.has(n.id));
           for (const item of list) seenIdsRef.current.add(item.id);
           // Show up to 3 newest alerts to avoid flooding
-          freshUnread.slice(0, 3).reverse().forEach((item) => showPwaNotification(item));
+          freshUnread.slice(0, 3).reverse().forEach((item) => {
+            // Scheduled reminders have their own Web Push notification.
+            const scheduled = item.category === 'ATTENDANCE' && /^KNOOVIQ — (Check-In|Break|Check-Out) Reminder$/.test(item.title);
+            showPwaNotification(item, { native: !scheduled });
+          });
         }
         setState({ owner: currentUserId, notifications: list, loading: false, error: '' });
       }
@@ -106,6 +112,9 @@ export function NotificationsProvider({ children }) {
           error: error.message,
         }));
       }
+    } finally {
+      clearTimeout(timeout);
+      if (request.current === controller) request.current = null;
     }
   }, [currentUserId]);
 
@@ -118,20 +127,15 @@ export function NotificationsProvider({ children }) {
     }
     refresh();
     const pollRefresh = () => refresh({ silent: true });
-    const visibleRefresh = () => { if (document.visibilityState === 'visible') refresh({ silent: true }); };
-    const timer = setInterval(pollRefresh, 5000);
-    document.addEventListener('visibilitychange', visibleRefresh);
     window.addEventListener('knooviq-pwa-sync', pollRefresh);
     return () => {
       ++version.current;
       request.current?.abort();
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', visibleRefresh);
       window.removeEventListener('knooviq-pwa-sync', pollRefresh);
     };
   }, [currentUserId, refresh]);
 
-  useDataRefresh(() => refresh({ silent: true }), ['requests', 'attendance', 'holidays', 'employees'], { intervalMs: 0 });
+  useDataRefresh(() => refresh({ silent: true }), ['requests', 'attendance', 'holidays', 'employees'], { intervalMs: 5000 });
 
   const markAsRead = async (id) => {
     const res = await api.markNotificationRead(currentUserId, id);

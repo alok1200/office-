@@ -2,6 +2,7 @@ import {notificationDestination} from '../services/notificationDestination';
 import React, { useState } from 'react';
 import { useNotifications } from '../context/NotificationsContext';
 import { useAuth } from '../context/AuthContext';
+import { EmployeeNotificationSettings } from '../components/Employee/EmployeeNotificationSettings';
 import { Bell, CheckCircle, Clock, Sparkles, MessageSquare, Check, RefreshCw, ArrowRight, Inbox } from 'lucide-react';
 
 const categories = { CORRECTION: { icon: MessageSquare, label: 'Attendance correction' }, ATTENDANCE: { icon: Clock, label: 'Attendance' }, REQUEST: { icon: CheckCircle, label: 'Request update' }, HOLIDAY: { icon: Sparkles, label: 'Holiday' }, ANNOUNCEMENT: { icon: MessageSquare, label: 'Announcement' } };
@@ -34,21 +35,21 @@ export function NotificationsPage({ setTab }) {
       <div>
         <h1><Bell size={23} />Notifications <span className="inbox-count">{unreadCount} unread</span></h1>
         <p>Check-in/check-out alerts, request responses, attendance updates and company announcements.</p>
-        {notificationPermission === 'denied' && (
+        {role !== 'EMPLOYEE' && notificationPermission === 'denied' && (
           <p className="text-xs text-rose-700 font-semibold mt-1">
             OS alerts are blocked in browser/device settings. Allow notifications for this site to receive pop-up alerts.
           </p>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {notificationPermission === 'default' && (
+        {role !== 'EMPLOYEE' && notificationPermission === 'default' && (
           <button type="button" className="ui-button-primary text-xs" onClick={requestNotificationPermission}>
             <Bell size={15} /><span>Enable PWA Alerts</span>
           </button>
         )}
-        {notificationPermission === 'granted' && (
+        {role !== 'EMPLOYEE' && notificationPermission === 'granted' && (
           <button type="button" className="notification-read-button" onClick={sendTestNotification}>
-            <Bell size={14} /><span>Test PWA Alert</span>
+            <Bell size={14} /><span>Test Local Alert</span>
           </button>
         )}
         {unreadCount > 0 && (
@@ -59,6 +60,7 @@ export function NotificationsPage({ setTab }) {
         <button type="button" className="ui-icon-button" onClick={() => refresh()} disabled={loading} aria-label="Refresh notifications"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button>
       </div>
     </header>
+    {role === 'EMPLOYEE' && <EmployeeNotificationSettings />}
     <div className="inbox-toolbar" role="group" aria-label="Filter notifications"><button type="button" aria-pressed={filter === 'ALL'} onClick={() => setFilter('ALL')}>All notifications <span>{notifications.length}</span></button><button type="button" aria-pressed={filter === 'UNREAD'} onClick={() => setFilter('UNREAD')}>Unread <span>{unreadCount}</span></button></div>
     {(error || actionError) && <p role="alert" className="sa-info">{actionError || error}<button type="button" className="sa-text-button" onClick={() => { setActionError(''); refresh(); }}>Retry</button></p>}
     <section className="notification-list" aria-label="Notification inbox" aria-busy={loading}>

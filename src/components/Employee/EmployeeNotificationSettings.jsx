@@ -30,6 +30,9 @@ export function EmployeeNotificationSettings() {
   const [pushSupported, setPushSupported] = useState(false);
   const [permission, setPermission] = useState('default');
   const [subscribedOnDevice, setSubscribedOnDevice] = useState(false);
+  const [device, setDevice] = useState(null);
+  const [preparingDevice, setPreparingDevice] = useState(true);
+  const [deviceRetry, setDeviceRetry] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -60,26 +63,41 @@ export function EmployeeNotificationSettings() {
         if (active) setLoading(false);
       });
 
-    const checkDevice = async () => {
-      setPermission(Notification.permission);
+    const updatePermission = () => setPermission(Notification.permission);
+    const prepareDevice = async () => {
+      setPreparingDevice(true);
       try {
-        const sub = await getCurrentPushSubscription();
+        const [registration, keyRes] = await Promise.all([
+          waitForPushRegistration(), api.getEmployeeVapidPublicKey(),
+        ]);
+        if (!keyRes.success || !keyRes.data?.publicKey) throw new Error(keyRes.error || 'Could not load push server key.');
+        const applicationServerKey = urlBase64ToUint8Array(keyRes.data.publicKey);
+        const sub = await registration.pushManager.getSubscription();
         const status = sub && await api.getEmployeePushSubscriptionStatus(sub.endpoint);
-        if (active) setSubscribedOnDevice(Boolean(status?.success && status.data?.active));
-      } catch {
-        if (active) setSubscribedOnDevice(false);
+        if (active) {
+          setDevice({ registration, applicationServerKey, subscription: sub });
+          const existingKey = new Uint8Array(sub?.options?.applicationServerKey || []);
+          const matchesKey = existingKey.length === applicationServerKey.length && existingKey.every((byte, i) => byte === applicationServerKey[i]);
+          setSubscribedOnDevice(Boolean(matchesKey && status?.success && status.data?.active));
+        }
+      } catch (err) {
+        if (active) setError(err.message || 'Could not prepare push alerts.');
+      } finally {
+        if (active) setPreparingDevice(false);
       }
     };
     if (supported) {
-      void checkDevice();
-      window.addEventListener('focus', checkDevice);
+      void prepareDevice();
+      window.addEventListener('focus', updatePermission);
+      document.addEventListener('visibilitychange', updatePermission);
     }
 
     return () => {
       active = false;
-      window.removeEventListener('focus', checkDevice);
+      window.removeEventListener('focus', updatePermission);
+      document.removeEventListener('visibilitychange', updatePermission);
     };
-  }, [role, currentUserId]);
+  }, [role, currentUserId, deviceRetry]);
 
   // Strictly Employee-only component (never shown to HR Admin or Super Admin)
   if (role !== 'EMPLOYEE') return null;
@@ -106,39 +124,31 @@ export function EmployeeNotificationSettings() {
   };
 
   const enablePushOnDevice = async () => {
-    if (pushBusy || !pushSupported) return;
+    if (pushBusy || !device) return;
     setPushBusy(true);
     setError('');
     setStatusMessage('');
     try {
-      const perm = await Notification.requestPermission();
-      setPermission(perm);
-      if (perm !== 'granted') {
-        setError('Notification permission was not granted. Allow notifications in browser/device settings.');
-        return;
-      }
-
-      const keyRes = await api.getEmployeeVapidPublicKey();
-      if (!keyRes.success || !keyRes.data?.publicKey) {
-        throw new Error(keyRes.error || 'Could not load push server key.');
-      }
-
-      const reg = await waitForPushRegistration();
-      const applicationServerKey = urlBase64ToUint8Array(keyRes.data.publicKey);
-      let sub = await reg.pushManager.getSubscription();
+      const { registration, applicationServerKey } = device;
+      let sub = device.subscription;
       if (sub) {
         const existingKey = new Uint8Array(sub.options?.applicationServerKey || []);
         if (existingKey.length !== applicationServerKey.length || existingKey.some((byte, i) => byte !== applicationServerKey[i])) {
           await sub.unsubscribe();
-          sub = null;
+          setDevice({ ...device, subscription: null });
+          setStatusMessage('The push server key changed. Select Enable Push Alerts again to register this device.');
+          return;
         }
       }
       if (!sub) {
-        sub = await reg.pushManager.subscribe({
+        // Safari requires subscription to begin in the click handler before any asynchronous work.
+        sub = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey,
         });
       }
+      setPermission(Notification.permission);
+      setDevice({ ...device, subscription: sub });
 
       const saveRes = await api.saveEmployeePushSubscription(sub.toJSON());
       if (!saveRes.success) throw new Error(saveRes.error || 'Could not register push subscription.');
@@ -150,7 +160,10 @@ export function EmployeeNotificationSettings() {
       }));
       setStatusMessage('Push alerts enabled on this device. Send a test to check delivery.');
     } catch (err) {
-      setError(err.message || 'Could not enable push notifications on this device.');
+      setPermission(Notification.permission);
+      setError(Notification.permission === 'denied'
+        ? 'Allow KNOOVIQ notifications in browser or device settings.'
+        : err.message || 'Could not enable push notifications on this device.');
     } finally {
       setPushBusy(false);
     }
@@ -168,6 +181,7 @@ export function EmployeeNotificationSettings() {
         if (!res.success) throw new Error(res.error || 'Could not disable push alerts.');
         await sub.unsubscribe().catch(() => {});
       }
+      setDevice(old => old && { ...old, subscription: null });
       setSubscribedOnDevice(false);
       setPrefs((old) => ({ ...old, active_subscriptions: Math.max(0, old.active_subscriptions - 1) }));
       setStatusMessage('Push alerts disabled for this device.');
@@ -193,7 +207,10 @@ export function EmployeeNotificationSettings() {
       if (!res.success) {
         if (res.status === 404 || res.status === 410) {
           setSubscribedOnDevice(false);
-          if (res.status === 410) await sub.unsubscribe().catch(() => {});
+          if (res.status === 410) {
+            await sub.unsubscribe().catch(() => {});
+            setDevice(old => old && { ...old, subscription: null });
+          }
         }
         throw new Error(res.error || 'Could not send the test alert.');
       }
@@ -285,29 +302,29 @@ export function EmployeeNotificationSettings() {
         {pushSupported && permission !== 'denied' && (
           subscribedOnDevice && permission === 'granted' ? (
             <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={pushBusy} onClick={sendTestPush} className="ui-button-primary text-xs">
-              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Send Test Push</span>
-            </button>
-            <button
-              type="button"
-              disabled={pushBusy}
-              onClick={disablePushOnDevice}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0"
-            >
-              <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Disable on Device</span>
-            </button>
+              <button type="button" disabled={pushBusy} onClick={sendTestPush} className="ui-button-primary text-xs">
+                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Send Test Push</span>
+              </button>
+              <button
+                type="button"
+                disabled={pushBusy}
+                onClick={disablePushOnDevice}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0"
+              >
+                <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Disable on Device</span>
+              </button>
             </div>
           ) : (
             <button
               type="button"
-              disabled={pushBusy}
-              onClick={enablePushOnDevice}
+              disabled={pushBusy || preparingDevice}
+              onClick={device ? enablePushOnDevice : () => { setError(''); setDeviceRetry(retry => retry + 1); }}
               className="ui-button-primary text-xs shrink-0"
             >
               <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{pushBusy ? 'Enabling…' : 'Enable Push Alerts'}</span>
+              <span>{preparingDevice ? 'Preparing Push Alerts…' : pushBusy ? 'Enabling…' : device ? 'Enable Push Alerts' : 'Retry Push Setup'}</span>
             </button>
           )
         )}

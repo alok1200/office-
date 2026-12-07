@@ -1,31 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import { Layout } from './components/Layout/Layout';
 import { LoginPage } from './pages/LoginPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { HRDashboardPage } from './pages/HRDashboardPage';
-import { CalendarPage } from './pages/CalendarPage';
-import { AttendanceTicketsPage } from './pages/AttendanceTicketsPage';
-import { ResponsesPage } from './pages/ResponsesPage';
-import { MyRequestsPage } from './pages/MyRequestsPage';
-import { HREmployeesPage } from './pages/HREmployeesPage';
-import { HRAttendancePage } from './pages/HRAttendancePage';
-import { HRCompanyRequestsPage } from './pages/HRCompanyRequestsPage';
-import { HolidaysPage } from './pages/HolidaysPage';
-import { NotificationsPage } from './pages/NotificationsPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { AdminApprovalsPage } from './pages/AdminApprovalsPage';
-import { SuperAdminRequestsPage } from './components/SuperAdmin/SuperAdminRequestsPage';
-import { SuperAdminReportsPage } from './components/SuperAdmin/SuperAdminReportsPage';
-import { SuperAdminSettings } from './components/SuperAdmin/SuperAdminSettings';
-import { PayrollDashboardPage } from './pages/payroll/PayrollDashboardPage';
-import { EmployeeSalaryPage } from './pages/payroll/EmployeeSalaryPage';
-import { MonthlySalaryCalculationPage } from './pages/payroll/MonthlySalaryCalculationPage';
-import { SalaryHistoryPage } from './pages/payroll/SalaryHistoryPage';
 import { CompanyLogo } from './components/Common/CompanyLogo';
 import { PwaRuntime } from './components/Common/PwaRuntime';
 import { Loader2 } from 'lucide-react';
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then(module => ({ default: module.DashboardPage })));
+const HRDashboardPage = lazy(() => import('./pages/HRDashboardPage').then(module => ({ default: module.HRDashboardPage })));
+const CalendarPage = lazy(() => import('./pages/CalendarPage').then(module => ({ default: module.CalendarPage })));
+const AttendanceTicketsPage = lazy(() => import('./pages/AttendanceTicketsPage').then(module => ({ default: module.AttendanceTicketsPage })));
+const ResponsesPage = lazy(() => import('./pages/ResponsesPage').then(module => ({ default: module.ResponsesPage })));
+const MyRequestsPage = lazy(() => import('./pages/MyRequestsPage').then(module => ({ default: module.MyRequestsPage })));
+const HREmployeesPage = lazy(() => import('./pages/HREmployeesPage').then(module => ({ default: module.HREmployeesPage })));
+const HRAttendancePage = lazy(() => import('./pages/HRAttendancePage').then(module => ({ default: module.HRAttendancePage })));
+const HRCompanyRequestsPage = lazy(() => import('./pages/HRCompanyRequestsPage').then(module => ({ default: module.HRCompanyRequestsPage })));
+const HolidaysPage = lazy(() => import('./pages/HolidaysPage').then(module => ({ default: module.HolidaysPage })));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then(module => ({ default: module.NotificationsPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then(module => ({ default: module.ProfilePage })));
+const AdminApprovalsPage = lazy(() => import('./pages/AdminApprovalsPage').then(module => ({ default: module.AdminApprovalsPage })));
+const SuperAdminRequestsPage = lazy(() => import('./components/SuperAdmin/SuperAdminRequestsPage').then(module => ({ default: module.SuperAdminRequestsPage })));
+const SuperAdminReportsPage = lazy(() => import('./components/SuperAdmin/SuperAdminReportsPage').then(module => ({ default: module.SuperAdminReportsPage })));
+const SuperAdminSettings = lazy(() => import('./components/SuperAdmin/SuperAdminSettings').then(module => ({ default: module.SuperAdminSettings })));
+const PayrollDashboardPage = lazy(() => import('./pages/payroll/PayrollDashboardPage').then(module => ({ default: module.PayrollDashboardPage })));
+const EmployeeSalaryPage = lazy(() => import('./pages/payroll/EmployeeSalaryPage').then(module => ({ default: module.EmployeeSalaryPage })));
+const MonthlySalaryCalculationPage = lazy(() => import('./pages/payroll/MonthlySalaryCalculationPage').then(module => ({ default: module.MonthlySalaryCalculationPage })));
+const SalaryHistoryPage = lazy(() => import('./pages/payroll/SalaryHistoryPage').then(module => ({ default: module.SalaryHistoryPage })));
 
 function AppContent() {
   const { isAuthenticated, currentUser, isHR, isSuperAdmin, loading, error } = useAuth();
@@ -145,7 +146,9 @@ function AppContent() {
 
   return (
     <Layout currentTab={currentTab} setTab={setCurrentTab}>
-      {renderPage()}
+      <Suspense fallback={<p role="status" className="sa-empty">Loading page…</p>}>
+        {renderPage()}
+      </Suspense>
     </Layout>
   );
 }
