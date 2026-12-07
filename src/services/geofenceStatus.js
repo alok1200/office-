@@ -1,4 +1,4 @@
-export const ATTENDANCE_RADIUS_M = 100;
+export const ATTENDANCE_RADIUS_M = 25;
 export const MAX_ATTENDANCE_ACCURACY_M = 100;
 export const attendanceAccuracyLimit = value => Math.min(Number(value ?? 75), MAX_ATTENDANCE_ACCURACY_M);
 
@@ -20,7 +20,7 @@ const attendanceRetryMessages = {
   GPS_POLICY_BLOCKED: 'Open the attendance app directly in your browser and try again.',
   GPS_REQUIRED: 'Turn on precise location and try again.',
   LOW_ACCURACY: 'Try again near a window or outdoors so we can verify your location.',
-  OUTSIDE_GEOFENCE: 'Your location appears outside the office. If you’re at work, try again or contact your attendance administrator.'
+  OUTSIDE_GEOFENCE: 'Your location appears outside the office. If you’re at work, turn on Precise Location and retry near a window or outdoors. If it still fails, ask your attendance administrator to check your assigned office and its map pin.'
 };
 
 export function officeWifiMessage(office) {

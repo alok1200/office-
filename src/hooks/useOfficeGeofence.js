@@ -92,6 +92,7 @@ export function useOfficeGeofence(enabled) {
         maximumAccuracy: attendanceAccuracyLimit(office.max_accuracy_m),
         signal: controller.signal,
         timeoutMs: 25000,
+        maximumInitialAgeMs: 5000,
         canFinishEarly: sample => evaluateLocation(office, sample).eligible,
         onProgress: sample => { if (isCurrent()) setProgress(sample.accuracy); }
       });

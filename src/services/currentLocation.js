@@ -1,5 +1,5 @@
 // Read real device coordinates; never substitute the office pin or an IP location.
-export function readCurrentLocation({ geolocation = globalThis.navigator?.geolocation, signal, maximumAccuracy = 50, targetAccuracy = 15, timeoutMs = 20000, graceMs = 1200, canFinishEarly = () => true, onProgress, secureContext = globalThis.isSecureContext, permissionsPolicy = globalThis.document?.permissionsPolicy ?? globalThis.document?.featurePolicy } = {}) {
+export function readCurrentLocation({ geolocation = globalThis.navigator?.geolocation, signal, maximumAccuracy = 50, targetAccuracy = 15, timeoutMs = 20000, graceMs = 1200, maximumInitialAgeMs = 30000, canFinishEarly = () => true, onProgress, secureContext = globalThis.isSecureContext, permissionsPolicy = globalThis.document?.permissionsPolicy ?? globalThis.document?.featurePolicy } = {}) {
   return new Promise((resolve, reject) => {
     const failure = (message, code = 'GPS_UNAVAILABLE') => Object.assign(new Error(message), { code });
     if (secureContext === false) {
@@ -11,6 +11,7 @@ export function readCurrentLocation({ geolocation = globalThis.navigator?.geoloc
       return;
     }
     if (!geolocation) { reject(failure('GPS is unavailable in this browser. Enable device Location Services and use a supported browser.')); return; }
+    const oldestInitialTimestamp = Date.now() - maximumInitialAgeMs;
     let settled = false, watchId, timer, graceTimer, kickTimer, retryTimer, best;
     const finish = (error, sample) => {
       if (settled) return;
@@ -38,10 +39,10 @@ export function readCurrentLocation({ geolocation = globalThis.navigator?.geoloc
         if (typeof geolocation.watchPosition !== 'function') finish(failure('GPS returned an invalid reading. Please retry.'));
         return;
       }
-      // Reject genuinely stale cached fixes (>30s old) while tolerating stationary OS fixes and minor clock skew.
+      // Discard older cached fixes before comparing accuracy, and tolerate minor clock skew.
       const now = Date.now();
       const timestamp = position.timestamp ?? now;
-      if (!Number.isFinite(timestamp) || now - timestamp > 30000 || timestamp - now > 5000) return;
+      if (!Number.isFinite(timestamp) || timestamp < Math.max(oldestInitialTimestamp, now - 30000) || timestamp - now > 5000) return;
       const sample = { latitude, longitude, accuracy, readAt: Math.min(timestamp, now) };
       if (!best || sample.accuracy <= best.accuracy) {
         best = sample;
