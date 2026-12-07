@@ -10,7 +10,7 @@ const timestamp = value => {
   return Number.isNaN(parsed.getTime()) ? 'Date unavailable' : parsed.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 };
 export function NotificationsPage({ setTab }) {
-  const { notifications, unreadCount, loading, error, refresh, markAsRead } = useNotifications();
+  const { notifications, unreadCount, loading, error, refresh, markAsRead, notificationPermission, requestNotificationPermission } = useNotifications();
   const { role } = useAuth();
   const [actionError, setActionError] = useState('');
   const [marking, setMarking] = useState(null);
@@ -23,7 +23,20 @@ export function NotificationsPage({ setTab }) {
   };
   const shown = notifications.filter(item => filter !== 'UNREAD' || !item.is_read);
   return <div className="space-y-6">
-    <header className="inbox-heading"><div><h1><Bell size={23} />Notifications <span className="inbox-count">{unreadCount} unread</span></h1><p>Your request responses, attendance updates and company announcements.</p></div><button type="button" className="ui-icon-button" onClick={() => refresh()} disabled={loading} aria-label="Refresh notifications"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button></header>
+    <header className="inbox-heading">
+      <div><h1><Bell size={23} />Notifications <span className="inbox-count">{unreadCount} unread</span></h1><p>Check-in/check-out alerts, request responses, attendance updates and company announcements.</p></div>
+      <div className="flex items-center gap-2">
+        {notificationPermission === 'default' && (
+          <button type="button" className="ui-button-primary text-xs" onClick={requestNotificationPermission}>
+            <Bell size={15} /><span>Enable PWA Alerts</span>
+          </button>
+        )}
+        {notificationPermission === 'granted' && (
+          <span className="inbox-count">PWA Alerts On</span>
+        )}
+        <button type="button" className="ui-icon-button" onClick={() => refresh()} disabled={loading} aria-label="Refresh notifications"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button>
+      </div>
+    </header>
     <div className="inbox-toolbar" role="group" aria-label="Filter notifications"><button type="button" aria-pressed={filter === 'ALL'} onClick={() => setFilter('ALL')}>All notifications <span>{notifications.length}</span></button><button type="button" aria-pressed={filter === 'UNREAD'} onClick={() => setFilter('UNREAD')}>Unread <span>{unreadCount}</span></button></div>
     {(error || actionError) && <p role="alert" className="sa-info">{actionError || error}<button type="button" className="sa-text-button" onClick={() => { setActionError(''); refresh(); }}>Retry</button></p>}
     <section className="notification-list" aria-label="Notification inbox" aria-busy={loading}>
