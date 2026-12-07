@@ -158,7 +158,7 @@ export function EmployeeNotificationSettings() {
         ...old,
         active_subscriptions: saveRes.data?.active_subscriptions ?? Math.max(1, old.active_subscriptions),
       }));
-      setStatusMessage('Push alerts enabled on this device. Send a test to check delivery.');
+      setStatusMessage('Push alerts enabled on this device.');
     } catch (err) {
       setPermission(Notification.permission);
       setError(Notification.permission === 'denied'
@@ -187,36 +187,6 @@ export function EmployeeNotificationSettings() {
       setStatusMessage('Push alerts disabled for this device.');
     } catch (err) {
       setError(err.message || 'Could not disable push alerts.');
-    } finally {
-      setPushBusy(false);
-    }
-  };
-
-  const sendTestPush = async () => {
-    if (pushBusy) return;
-    setPushBusy(true);
-    setError('');
-    setStatusMessage('');
-    try {
-      const sub = await getCurrentPushSubscription();
-      if (!sub) {
-        setSubscribedOnDevice(false);
-        throw new Error('Enable push alerts on this device first.');
-      }
-      const res = await api.sendEmployeeTestPush(sub.endpoint);
-      if (!res.success) {
-        if (res.status === 404 || res.status === 410) {
-          setSubscribedOnDevice(false);
-          if (res.status === 410) {
-            await sub.unsubscribe().catch(() => {});
-            setDevice(old => old && { ...old, subscription: null });
-          }
-        }
-        throw new Error(res.error || 'Could not send the test alert.');
-      }
-      setStatusMessage(res.message);
-    } catch (err) {
-      setError(err.message);
     } finally {
       setPushBusy(false);
     }
@@ -301,21 +271,15 @@ export function EmployeeNotificationSettings() {
 
         {pushSupported && permission !== 'denied' && (
           subscribedOnDevice && permission === 'granted' ? (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={pushBusy} onClick={sendTestPush} className="ui-button-primary text-xs">
-                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Send Test Push</span>
-              </button>
-              <button
-                type="button"
-                disabled={pushBusy}
-                onClick={disablePushOnDevice}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0"
-              >
-                <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Disable on Device</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={disablePushOnDevice}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0"
+            >
+              <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Disable on Device</span>
+            </button>
           ) : (
             <button
               type="button"

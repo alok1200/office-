@@ -371,12 +371,6 @@ export const api = {
     });
     return res.json();
   },
-  sendEmployeeTestPush: async (endpoint) => {
-    const res = await appFetch(`${API_BASE}/employee-notifications/subscriptions/test`, {
-      method: 'POST', headers: getHeaders(), body: JSON.stringify({ endpoint }),
-    });
-    return { ...await res.json(), status: res.status };
-  },
 
   // Payroll & Monthly Salary Management
   getPayrollDashboard: async (filters = {}) => {
