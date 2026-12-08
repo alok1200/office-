@@ -1,4 +1,4 @@
-export const ATTENDANCE_RADIUS_M = 25;
+export const ATTENDANCE_RADIUS_M = 100;
 export const MAX_ATTENDANCE_ACCURACY_M = 100;
 export const attendanceAccuracyLimit = value => Math.min(Number(value ?? 75), MAX_ATTENDANCE_ACCURACY_M);
 
