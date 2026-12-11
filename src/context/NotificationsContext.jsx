@@ -97,7 +97,7 @@ export function NotificationsProvider({ children }) {
           // Show up to 3 newest alerts to avoid flooding
           freshUnread.slice(0, 3).reverse().forEach((item) => {
             // Scheduled reminders have their own Web Push notification.
-            const scheduled = item.category === 'ATTENDANCE' && /^KNOOVIQ — (Check-In|Break|Check-Out) Reminder$/.test(item.title);
+            const scheduled = item.category === 'ATTENDANCE' && /^KNOOVIQ — (Check-In|Break|Break Complete|Check-Out) Reminder$/.test(item.title);
             showPwaNotification(item, { native: !scheduled });
           });
         }

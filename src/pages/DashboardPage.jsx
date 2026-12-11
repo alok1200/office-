@@ -10,6 +10,7 @@ import { HRDashboardPage } from './HRDashboardPage';
 const ACTION_PROMPTS = {
   'check-in': 'Good morning! Use the Check In button below to mark your attendance.',
   break: "It's break time! Use the Start Break button below to update your break status.",
+  'break-complete': 'Your break is over! Please use the End Break button below to resume work.',
   'check-out': 'Shift ending soon — use the Check Out button below to complete your workday.',
 };
 

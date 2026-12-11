@@ -21,6 +21,7 @@ export function EmployeeNotificationSettings() {
     enabled: true,
     check_in_reminder: true,
     break_reminder: true,
+    break_complete_reminder: true,
     check_out_reminder: true,
     active_subscriptions: 0,
   });
@@ -201,7 +202,7 @@ export function EmployeeNotificationSettings() {
             <span>Daily Attendance Reminders (IST)</span>
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            Automatic reminders on working days at 11:00 AM (Check-In), 2:00 PM (Break), and 8:00 PM (Check-Out) if not yet recorded.
+            Automatic IST reminders on working days: 11:00 AM (Check-In), 2:00 PM (Break), 2:30 PM (Break Complete), 8:00 PM (Check-Out) — only when needed.
           </p>
         </div>
 
@@ -218,10 +219,11 @@ export function EmployeeNotificationSettings() {
       </div>
 
       {/* Individual reminder toggles */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
         {[
           { key: 'check_in_reminder', time: '11:00 AM', label: 'Check-In Reminder' },
           { key: 'break_reminder', time: '2:00 PM', label: 'Break Reminder' },
+          { key: 'break_complete_reminder', time: '2:30 PM', label: 'Break Complete Reminder' },
           { key: 'check_out_reminder', time: '8:00 PM', label: 'Check-Out Reminder' },
         ].map((item) => (
           <label
